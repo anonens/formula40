@@ -23,6 +23,11 @@ const PI = "π";
 const DOT = "·";
 const m = (html, cls = "") => `<span class="m ${cls}">${html}</span>`;
 const eq = (...parts) => parts.join(" = ");
+const fn = s => `<span class="fn">${s}</span>`;              /* sin, cos, tg */
+const vv = s => `<span class="vv"><i>${s}</i></span>`;       /* вектор: үстінде жебе */
+const nm = x => x < 0 ? "−" + (-x) : String(x);              /* теріс сан: дұрыс минус белгісі */
+const sgn = x => x < 0 ? " − " + (-x) : " + " + x;           /* «x + 3», «x − 3» */
+const abs = s => `|${s}|`;
 
 /* ---------- SVG көмекшілері ---------- */
 const P = pts => pts.map(p => p.map(n => +n.toFixed(2)).join(",")).join(" ");
@@ -48,11 +53,131 @@ function lab(x, y, s, o = {}){
 }
 const L = (o, k, d) => (o && Object.prototype.hasOwnProperty.call(o, k)) ? o[k] : d;
 
+/* ---------- геометрия көмекшілері (экран координаталары: y төмен қарай өседі) ---------- */
+const D2R = Math.PI / 180;
+const mid2 = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+const lerp2 = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+const len2 = (A, B) => Math.hypot(B[0] - A[0], B[1] - A[1]);
+const dirOf = (A, B) => Math.atan2(B[1] - A[1], B[0] - A[0]) / D2R;
+const polar = (C, r, deg) => [C[0] + r * Math.cos(deg * D2R), C[1] + r * Math.sin(deg * D2R)];
+const unit2 = (A, B) => { const l = len2(A, B) || 1; return [(B[0] - A[0]) / l, (B[1] - A[1]) / l]; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+/* дұрыс n-бұрыштың төбелері: C центр, R радиус, rot — бірінші төбенің бұрышы */
+const ngon = (C, R, n, rot) => Array.from({length: n}, (_, k) => polar(C, R, rot + 360 * k / n));
+/* P нүктесінен AB түзуіне түсірілген перпендикулярдың табаны */
+function foot2(P, A, B){ const dx = B[0] - A[0], dy = B[1] - A[1], t = ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / (dx*dx + dy*dy); return [A[0] + t*dx, A[1] + t*dy]; }
+/* AB және CD түзулерінің қиылысу нүктесі */
+function cross2(A, B, C, D){
+  const a1 = B[1] - A[1], b1 = A[0] - B[0], c1 = a1*A[0] + b1*A[1];
+  const a2 = D[1] - C[1], b2 = C[0] - D[0], c2 = a2*C[0] + b2*C[1], det = a1*b2 - a2*b1;
+  return [(c1*b2 - c2*b1) / det, (a1*c2 - a2*c1) / det];
+}
+/* V төбесіндегі бұрыш: VA сәулесінен VB сәулесіне дейін (180°-тан кіші жағымен) */
+function angSpan(V, A, B){ const a0 = dirOf(V, A); const d = ((dirOf(V, B) - a0) % 360 + 360) % 360; return d > 180 ? [a0, d - 360] : [a0, d]; }
+const angAt = (V, A, B) => Math.abs(angSpan(V, A, B)[1]);   /* бұрыштың шамасы, градус */
+function angArc(V, A, B, r, cls = "mk", o){
+  const [a0, d] = angSpan(V, A, B), p0 = polar(V, r, a0), p1 = polar(V, r, a0 + d);
+  return path(`M${P([p0])} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${P([p1])}`, cls, o);
+}
+/* боялған бұрыш (сектор) */
+function angWedge(V, A, B, r, cls, o){
+  const [a0, d] = angSpan(V, A, B), p0 = polar(V, r, a0), p1 = polar(V, r, a0 + d);
+  return path(`M${P([V])} L${P([p0])} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${P([p1])} Z`, cls, o);
+}
+/* бұрыштың белгісі — биссектрисаның бойында, төбеден r қашықтықта */
+function angLab(V, A, B, r, s, o){ const [a0, d] = angSpan(V, A, B); return labAt(polar(V, r, a0 + d / 2), s, o); }
+/* бұрыштың белгісінің орны (биссектрисаның бойында) */
+function angPos(V, A, B, r){ const [a0, d] = angSpan(V, A, B); return polar(V, r, a0 + d / 2); }
+/* бұрыштың белгісі: боялған сектор + доға + белгі, бәрі бір топта (бірге қозғалады).
+   c: o — қызғылт сары, i — индиго, t — негізгі түс, k — тек доға */
+function angMark(V, A, B, r, c, s, o, lr){
+  return `<g class="an ${c}"${attrs(o)}>${angWedge(V, A, B, r, "af")}${angArc(V, A, B, r, "aa")}${s ? angLab(V, A, B, lr || r + 13, s) : ""}</g>`;
+}
+/* A-дағы бұрышы a°, B-дағы бұрышы b° үшбұрыш: AB табаны көлденең, box = [x0, y0, x1, y1] ішіне сыяды */
+function fitTri(a, b, box = [34, 30, 266, 168]){
+  const t = Math.sin(b * D2R) / Math.sin((a + b) * D2R);
+  const pts = [[0, 0], [1, 0], [t * Math.cos(a * D2R), t * Math.sin(a * D2R)]];
+  const x0 = Math.min(0, pts[2][0]), x1 = Math.max(1, pts[2][0]), y1 = pts[2][1];
+  const W = box[2] - box[0], H = box[3] - box[1], s = Math.min(W / (x1 - x0), H / y1);
+  const ox = box[0] + (W - (x1 - x0) * s) / 2 - x0 * s, oy = box[3] - (H - y1 * s) / 2;
+  return pts.map(p => [ox + p[0] * s, oy - p[1] * s]);
+}
+/* қабырғаның белгісі: PQ-дың ортасында, G нүктесінен (мысалы, центроидтан) сыртқа қарай */
+function edgeLab(P, Q, G, s, o, off = 13){
+  const M = mid2(P, Q), u = unit2(P, Q); let n = [-u[1], u[0]];
+  if((M[0] - G[0]) * n[0] + (M[1] - G[1]) * n[1] < 0) n = [-n[0], -n[1]];
+  return labAt([M[0] + n[0] * off, M[1] + n[1] * off], s, o);
+}
+const cent = pts => [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+/* нүктелерді (y жоғары қарай) кенептің box = [x0, y0, x1, y1] бөлігіне сыйғызу */
+function fitPts(pts, box = [30, 28, 270, 172], maxS = Infinity){
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = box[2] - box[0], H = box[3] - box[1], s = Math.min(W / ((x1 - x0) || 1), H / ((y1 - y0) || 1), maxS);
+  const ox = box[0] + (W - (x1 - x0) * s) / 2, oy = box[3] - (H - (y1 - y0) * s) / 2;
+  return pts.map(p => [ox + (p[0] - x0) * s, oy - (p[1] - y0) * s]);
+}
+/* мәтін белгісі ішінде тік жазылатын бөлік: sin, cos (html — тек өзіміз жазған мәтін) */
+const labH = (x, y, html, o = {}) => `<text x="${x}" y="${y}" class="lb${o.sm === false ? "" : " sm"}" text-anchor="${o.a || "middle"}"${attrs({"data-v": o.v})}>${html}</text>`;
+const UP = s => `<tspan class="up">${s}</tspan>`;
+/* O нүктесінен (x, y)-ке қарай бағыттың жоғарғы жарты жазықтықтағы бұрышы (0…180°) */
+function upAng(O, x, y, lo = 6, hi = 174){
+  const a = Math.atan2(O[1] - y, x - O[0]) / D2R;
+  return a < 0 ? (x < O[0] ? hi : lo) : clamp(a, lo, hi);
+}
+/* градус: 128,6° — бүтін болмаса бір таңбамен, үтірмен */
+const fdeg = x => (Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1).replace(".", ",")) + "°";
+/* сан: 2,5 */
+const fnum = x => Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1).replace(".", ",");
+/* белгіні нүктенің ортасына қою (lab() — мәтіннің түбі бойынша) */
+const labAt = (p, s, o) => lab(+p[0].toFixed(1), +(p[1] + 5.5).toFixed(1), s, o);
+const dotAt = (p, o, r = 2.6) => `<circle cx="${+p[0].toFixed(2)}" cy="${+p[1].toFixed(2)}" r="${r}" class="dot"${attrs(o)}/>`;
+/* қадамда «сызылып» шығатын кесінді мен доға (class="draw", pathLength=1) */
+const segD = (A, B, cls, o) => path(`M${P([A])} L${P([B])}`, cls + " draw", Object.assign({pathLength: 1}, o));
+const pathD = (d, cls, o) => path(d, cls + " draw", Object.assign({pathLength: 1}, o));
+/* тең кесінділердің белгісі: AB-ның ортасында n сызықша */
+function ticks(A, B, n = 1, o){
+  const M = mid2(A, B), u = unit2(A, B), w = [-u[1], u[0]];
+  let d = "";
+  for(let i = 0; i < n; i++){
+    const s = (i - (n - 1) / 2) * 4, c = [M[0] + u[0] * s, M[1] + u[1] * s];
+    d += `M${P([[c[0] - w[0] * 5, c[1] - w[1] * 5]])} L${P([[c[0] + w[0] * 5, c[1] + w[1] * 5]])} `;
+  }
+  return path(d.trim(), "mk", o);
+}
+/* вектор: A-дан B-ға жебе. cls: vec | vec2 | vec3 | axis */
+function arrow(A, B, cls = "vec", o, hs = 9){
+  const d = dirOf(A, B), L0 = len2(A, B), E = polar(A, Math.max(0, L0 - hs * .7), d);
+  return `<g class="${cls}"${attrs(o)}>${seg(A, E, "")}<polygon points="${P([B, polar(B, hs, d + 156), polar(B, hs, d - 156)])}"/></g>`;
+}
+/* вектордың белгісі: әріп және үстінде кішкене жебе */
+function vlab(x, y, s, o = {}){
+  const w = 6 + 6 * String(s).length;
+  return lab(x, y, s, o) + path(`M${(x - w / 2).toFixed(1)} ${y - 17} h${w} m-4 -3 l4 3 l-4 3`, "mk vh", {"data-v": o.v});
+}
+/* координаталық жазықтық: O — бас нүкте (px), u — бірлік кесінді (px); x0…x1, y0…y1 — тордың шекарасы */
+const XY = (O, u) => (x, y) => [O[0] + x * u, O[1] - y * u];
+function axes(O, u, x0, x1, y0, y1, o = {}){
+  let g = "";
+  if(o.grid !== false){
+    let d = "";
+    for(let i = x0; i <= x1; i++) if(i) d += `M${O[0] + i*u} ${O[1] - y1*u} V${O[1] - y0*u} `;
+    for(let j = y0; j <= y1; j++) if(j) d += `M${O[0] + x0*u} ${O[1] - j*u} H${O[0] + x1*u} `;
+    g += path(d.trim(), "grid0");
+  }
+  g += arrow([O[0] + x0*u, O[1]], [O[0] + x1*u + 12, O[1]], "axis", null, 7);
+  g += arrow([O[0], O[1] - y0*u], [O[0], O[1] - y1*u - 12], "axis", null, 7);
+  g += lab(O[0] + x1*u + 13, O[1] + 18, "x", {sm: true}) + lab(O[0] - 11, O[1] - y1*u - 4, "y", {sm: true});
+  if(o.O !== false) g += lab(O[0] - 9, O[1] + 16, "O", {sm: true});
+  return g;
+}
+
 /* =====================================================================
    ФИГУРАЛАР. Әр элементтің:
      data-v="2"     — 2-қадамнан бастап көрінеді; "1-2" — тек 1–2 қадамда
      data-tf="1:…|3:…" — қадамға қарай орны (CSS transform)
      data-cl="1:sh|2:sh2" — қадамға қарай түсі
+     class="draw" (segD, pathD) — көрінген қадамда сызылып шығады
    ===================================================================== */
 const FIG = {}; /* әр тақырып өз суреттерін Object.assign(FIG, {...}) арқылы қосады */
 
@@ -69,6 +194,7 @@ function applyStep(svg, n){
     const [a, b] = el.getAttribute("data-v").split("-").map(Number);
     const on = n >= a && (isNaN(b) || n <= b);
     el.style.opacity = on ? "1" : "0";
+    if(el.classList.contains("draw")) el.style.strokeDashoffset = on ? "0" : "1";
   }
   for(const el of svg.querySelectorAll("[data-tf]")){
     const o = el.getAttribute("data-origin");
@@ -103,6 +229,57 @@ function fmtAns(x){
   return x.k + x.u;
 }
 const keyAns = x => x.k + "|" + x.u;
+
+/* «Неге?» — шығарылудың қадамы неге дұрыс. Қадамда th: "pyth" деп белгіленеді;
+   оқушы себепті үш нұсқаның ішінен таңдайды (self-explanation). */
+const WHY = {
+  def: "Анықтамасы бойынша",
+  flat: "Жазыңқы бұрыш 180°-қа тең",
+  adj: "Сыбайлас бұрыштардың қосындысы 180°",
+  nsum: "Көпбұрыштың бұрыштарының қосындысы 180°·(n − 2)",
+  turn: "Толық айналым 360°-қа тең",
+  vert: "Вертикаль бұрыштар тең",
+  corr: "Параллель түзулердегі сәйкес бұрыштар тең",
+  alt: "Параллель түзулердегі айқыш бұрыштар тең",
+  tsum: "Үшбұрыш бұрыштарының қосындысы 180°",
+  ext: "Сыртқы бұрыш іргелес емес екі ішкі бұрыштың қосындысына тең",
+  iso: "Теңбүйірлі үшбұрыштың табанындағы бұрыштары тең",
+  pyth: "Пифагор теоремасы",
+  sim: "Ұқсас үшбұрыштардың сәйкес қабырғалары пропорционал",
+  cosl: "Косинустар теоремасы",
+  trig: "Тікбұрышты үшбұрыштағы синус пен косинустың анықтамасы",
+  sq1: "sin²α + cos²α = 1",
+  supp: "cos(180° − φ) = −cos φ",
+  insc: "Іштей сызылған бұрыш өзі тірелген доғаның жартысына тең",
+  tanr: "Жанама жанасу нүктесіндегі радиусқа перпендикуляр",
+  tans: "Бір нүктеден жүргізілген жанамалардың кесінділері тең",
+  move: "Фигураны жылжытқанда немесе бұрғанда ауданы өзгермейді",
+  add: "Бөліктердің аудандары қосылады",
+  rect: "Тіктөртбұрыштың ауданы a·b",
+  tri: "Үшбұрыштың ауданы ½·a·h",
+  cav: "Кавальери принципі: қималары тең денелердің көлемдері тең",
+  prop: "Пропорция: бөлігі бүтіннің қандай үлесі болса, бұрышы да сондай үлесі",
+  unroll: "Бетті қиып, жазықтыққа жайсақ, ауданы өзгермейді",
+  mid: "Үшбұрыштың орта сызығы табанының жартысына тең",
+  med: "Медиананың формуласы",
+  vec: "Вектордың координаталары: ұшының координаталарынан басының координаталары алынады",
+  dot: "Скаляр көбейтінді: |a|·|b|·cos φ",
+  dotc: "Координаталармен скаляр көбейтінді: x₁x₂ + y₁y₂",
+  perp: "Перпендикуляр векторлардың скаляр көбейтіндісі 0-ге тең",
+  alg: "Жақшаны ашып, ұқсас мүшелерді біріктіреміз",
+  cmp: "Бір шамаға тең екі шама өзара да тең",
+  aa: "Екі бұрышы тең үшбұрыштар ұқсас",
+  sas: "Екі қабырғасы пропорционал, арасындағы бұрышы тең үшбұрыштар ұқсас",
+  arc: "Бір доғаға тірелген іштей сызылған бұрыштар тең",
+  diam: "Диаметрге тірелген іштей сызылған бұрыш — тік бұрыш",
+  sarea: "Үшбұрыштың ауданы: ½·a·b·sin γ",
+  pbis: "Параллелограммның диагональдары қиылысу нүктесінде қақ бөлінеді",
+  hk: "Ұқсас фигуралардың сәйкес кесінділерінің (биіктіктерінің де) қатынасы k",
+  tch: "Жанама мен хорданың арасындағы бұрыш хорда кесетін доғаның жартысына тең",
+  sub: "Белгілі формулаға мәнін қоямыз",
+  sum: "Барлық бөлікті қосамыз",
+  count: "Әрқайсысын екі рет санадық, сондықтан 2-ге бөлеміз"
+};
 
 /* ---------- тақырыптар тізімі ----------
    Әр тақырып файлы TOPICS.push({...}) жасайды. Өрістері: README.md, «Жаңа тақырып қосу». */

@@ -244,7 +244,26 @@ svg.fig{display:block;overflow:visible}
 .fig .lb.n{font-family:var(--font);font-style:normal;font-weight:600;font-size:15.5px}
 .fig .lb.sm{font-size:14px}
 .fig .note{font-family:var(--font);font-size:13px;fill:var(--muted)}
+/* бұрыштың белгісі: боялған сектор (.af) + доға (.aa) */
+.fig .an .af{stroke:none}
+.fig .an .aa{fill:none;stroke-width:1.7;stroke-linecap:round}
+.fig .an.o .af{fill:var(--orange-fill)} .fig .an.o .aa{stroke:var(--orange)}
+.fig .an.i .af{fill:var(--indigo-fill)} .fig .an.i .aa{stroke:var(--indigo)}
+.fig .an.t .af{fill:var(--f-fill-hl)} .fig .an.t .aa{stroke:var(--f-stroke)}
+.fig .an.k .af{fill:none} .fig .an.k .aa{stroke:var(--ink2);stroke-width:1.5}
+.fig .ln.o{stroke:var(--orange)} .fig .ln.i{stroke:var(--indigo)}
+.fig .ln.w{stroke-width:3}
+/* координаталар мен векторлар */
+.fig .grid0{stroke:var(--sep);stroke-width:1;fill:none}
+.fig .axis{stroke:var(--muted);fill:var(--muted);stroke-width:1.3}
+.fig .axis polygon,.fig .vec polygon,.fig .vec2 polygon,.fig .vec3 polygon{stroke:none}
+.fig .vec{stroke:var(--f-stroke);fill:var(--f-stroke);stroke-width:2.4;stroke-linecap:round}
+.fig .vec2{stroke:var(--orange);fill:var(--orange);stroke-width:2.4;stroke-linecap:round}
+.fig .vec3{stroke:var(--indigo);fill:var(--indigo);stroke-width:2.4;stroke-linecap:round}
+.fig .dot.o{fill:var(--orange)} .fig .dot.i{fill:var(--indigo)} .fig .dot.t{fill:var(--f-stroke)}
 .fig [data-v],.fig [data-tf],.fig [data-cl]{transition:opacity .45s ease,transform .9s var(--spring),fill .35s,stroke .35s}
+/* сызылып шығатын сызық (pathLength = 1) */
+.fig .draw{stroke-dasharray:1 1;stroke-dashoffset:0;transition:opacity .3s ease,stroke-dashoffset 1s cubic-bezier(.45,0,.2,1),transform .9s var(--spring)}
 .fig.still *{transition:none!important}
 
 /* ---------- жаттау ---------- */

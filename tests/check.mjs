@@ -14,16 +14,46 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="\/(js\/[^"]+)"><\/script>/g)].map(m => m[1]).filter(f => f !== "js/app.js");
 const ctx = vm.createContext({console});
 for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, {filename: f});
-const {TOPICS, FIG, figSVG} = vm.runInContext("({TOPICS, FIG, figSVG})", ctx);
+const {TOPICS, FIG, figSVG, WHY} = vm.runInContext("({TOPICS, FIG, figSVG, WHY})", ctx);
 
 const errors = [];
 const fail = (where, msg) => errors.push(`${where}: ${msg}`);
-const text = h => String(h).replace(/<sub>.*?<\/sub>/g, "").replace(/<[^>]+>/g, "");
+/* мәтін: төменгі/жоғарғы индекс алынады (d₁, x² — сан емес), бөлшек «a/b» болады */
+const text = h => String(h).replace(/<sub>.*?<\/sub>/g, "").replace(/<sup>.*?<\/sup>/g, "")
+  .replace(/<span class="fr"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ");
 const nums = h => (text(h).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+/* таңбасымен: «−3» → −3 (тек U+2212 минус) */
+const snums = h => (text(h).replace(/−\s?(?=\d)/g, "-").match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+const UNITS = ["", "π", "√3", "°"];
 
 /* жауапты формуламен бөлек есептеу: [k, бірлік] */
+const D2R = Math.PI / 180;
+/* сан бүтін болмаса — k√3 түрінде */
+const K3 = x => Math.abs(x - Math.round(x)) < 1e-9 ? [Math.round(x), ""] : [x / Math.sqrt(3), "√3"];
 const SIN = {30: [1 / 4, ""], 150: [1 / 4, ""], 90: [1 / 2, ""], 60: [1 / 4, "√3"]};
 const CHECKS = {
+  // БҰРЫШТАР
+  adj: (n, d) => /:/.test(d) ? [180 * n[1] / (n[0] + n[1]), "°"] : /−/.test(d) ? [(180 + n[0]) / 2, "°"] : [180 - n[0], "°"],
+  vert: (n, d) => { const k = (d.match(/\+/g) || []).length; return k === 2 ? [360 - n[0], "°"] : k === 1 ? [n[0] / 2, "°"] : [180 - n[0], "°"]; },
+  paral: (n, d, q) => /:/.test(d) ? [180 * n[0] / (n[0] + n[1]), "°"] : /\+/.test(d) ? [n[0] / 2, "°"] : /γ/.test(q) ? [180 - n[0], "°"] : [n[0], "°"],
+  tsum: (n, d) => /:/.test(d) ? [180 * Math.max(...n) / n.reduce((x, y) => x + y, 0), "°"] : /төбесінде/.test(d) ? [(180 - n[0]) / 2, "°"]
+    : /табанында/.test(d) ? [180 - 2 * n[0], "°"] : /тікбұрышты/.test(d) ? [90 - n[0], "°"] : [180 - n[0] - n[1], "°"],
+  ext: (n, d, q) => /теңбүйірлі/.test(d) ? [n[0] / 2, "°"] : /γ/.test(q) ? [180 - n[0], "°"] : /δ/.test(q) ? [n[0] + n[1], "°"] : [n[0] - n[1], "°"],
+  nsum: (n, d, q) => /санын/.test(q) ? [n[0] / 180 + 2, ""] : [180 * (n[0] - 2), "°"],
+  reg: (n, d, q) => /санын/.test(q) ? [/ішкі/.test(d) ? 360 / (180 - n[0]) : 360 / n[0], ""] : /сыртқы/.test(q) ? [360 / n[0], "°"] : [180 * (n[0] - 2) / n[0], "°"],
+  ndiag: (n, d, q) => /диагональдар саны/.test(d) ? [(3 + Math.sqrt(9 + 8 * n[0])) / 2, ""] : /бір төбесінен/.test(q) ? [n[0] - 3, ""] : [n[0] * (n[0] - 3) / 2, ""],
+  // ҮШБҰРЫШ
+  pyth: (n, d, q) => /Гипотенуза|диагонал/.test(q) ? [Math.hypot(n[0], n[1]), ""] : /табаны/.test(d) ? [Math.sqrt(n[0] ** 2 - (n[1] / 2) ** 2), ""] : [Math.sqrt(n[0] ** 2 - n[1] ** 2), ""],
+  simt: (n, d, q) => /периметр/.test(q) ? [n[0] * n[1], ""] : /қабырға/.test(q) ? [n[2] * Math.sqrt(n[1] / n[0]), ""] : n.length === 2 ? [n[0] ** 2 * n[1], ""] : [n[2] * (n[1] / n[0]) ** 2, ""],
+  euc: (n, d, q) => /кесінді/.test(q) ? [n[0] ** 2 / n[1], ""] : /катет/.test(d) ? [n[0] * n[1] / Math.hypot(n[0], n[1]), ""] : [Math.sqrt(n[0] * n[1]), ""],
+  cosl: (n, d, q) => /бұрышын/.test(q) ? [Math.round(Math.acos((n[0] ** 2 + n[1] ** 2 - n[2] ** 2) / (2 * n[0] * n[1])) / D2R), "°"] : [Math.sqrt(n[0] ** 2 + n[1] ** 2 - 2 * n[0] * n[1] * Math.cos(n[2] * D2R)), ""],
+  trig: (n, d, q) => /°/.test(d) ? [n[0] / 2, ""] : /Гипотенуза/.test(q) ? [n[0] * n[2] / n[1], ""] : [n[0] * n[1] / n[2], ""],
+  mid: (n, d, q) => /периметр/.test(q) ? [(n[0] + n[1] + n[2]) / 2, ""] : /қабырғаны/.test(q) ? [2 * n[0], ""] : [n[0] / 2, ""],
+  med: (n, d) => /гипотенуза/.test(d) ? [n[0] / 2, ""] : [Math.sqrt(2 * n[0] ** 2 + 2 * n[1] ** 2 - n[2] ** 2) / 2, ""],
+  heron: (n, d, q) => { const [a, b, c] = n, p = (a + b + c) / 2, S0 = Math.sqrt(p * (p - a) * (p - b) * (p - c)); return /биіктік/.test(q) ? [2 * S0 / c, ""] : [S0, ""]; },
+  sinl: (n, d, q) => { const s = x => Math.sin(x * D2R); return K3(/радиус/.test(q) ? n[0] / (2 * s(n[1])) : n.length === 3 ? n[0] * s(n[2]) / s(n[1]) : 2 * n[0] * s(n[1])); },
+  trmid: (n, d, q) => /ауданын/.test(q) ? [n[0] * n[1], ""] : /табанын/.test(q) ? [2 * n[0] - n[1], ""] : [(n[0] + n[1]) / 2, ""],
+  pdiag: (n, d) => /ромб/.test(d) ? [Math.sqrt((n[0] ** 2 + n[1] ** 2) / 4), ""] : [Math.sqrt(2 * (n[0] ** 2 + n[1] ** 2) - n[2] ** 2), ""],
   // АУДАН
   rect: (n) => [n[0] * n[1], ""],
   square: (n, d) => /диагонал/.test(d) ? [n[0] * n[0] / 2, ""] : [n[0] * n[0], ""],
@@ -63,8 +93,22 @@ for (const t of TOPICS) {
     if (f.lvl > 0 && !ids.has(f.parent)) fail(w, `parent «${f.parent}» осы тақырыпта жоқ`);
     if (f.parent && !t.ABL[f.parent]) fail(w, `ABL-де «${f.parent}» жоқ`);
     if (!FIG[f.kind]) { fail(w, `FIG.${f.kind} суреті жоқ`); continue; }
-    if (!figSVG(f.kind, f.cardLb || {}).startsWith("<svg")) fail(w, "сурет сызылмады");
+    { const svg = figSVG(f.kind, f.cardLb || {}); if (!svg.startsWith("<svg") || /NaN|undefined/.test(svg)) fail(w, "сурет сызылмады (немесе NaN)"); }
     if (!Array.isArray(f.steps) || f.steps.length < 2 || f.steps.some(s => !s.t)) fail(w, "steps кемі 2 қадам, әрқайсысында t");
+    else for (const s of f.steps) if (s.th && !WHY[s.th]) fail(w, `th «${s.th}» WHY-да жоқ`);
+    if (f.play) {
+      const pl = f.play;
+      try {
+        const p = JSON.parse(JSON.stringify(pl.p || {}));
+        if (typeof pl.draw(p) !== "string" || typeof pl.out(p) !== "string") fail(w, "play.draw/out жол қайтармады");
+        for (const s of pl.sl || []) { if (!(s.k in p) || !(s.min < s.max)) fail(w, `play.sl «${s.k}» дұрыс емес`); for (let x = s.min; x <= s.max; x += s.step || 1) { const q = Object.assign({}, p, {[s.k]: x}); pl.draw(q); pl.out(q); } }
+        for (const d of pl.drag || []) {
+          const at = d.at(p); if (!(Array.isArray(at) && at.length === 2 && at.every(Number.isFinite))) fail(w, "play.drag.at нүкте емес");
+          for (const [x, y] of [[0, 0], [300, 200], [150, 100], [10, 190], [290, 10]]) { const q = JSON.parse(JSON.stringify(p)); d.set(q, x, y); const s = pl.draw(q) + pl.out(q); if (/NaN|undefined/.test(s)) { fail(w, `play: NaN (${x}, ${y})`); break; } }
+        }
+        if (/NaN|undefined/.test(pl.draw(p) + pl.out(p))) fail(w, "play: NaN/undefined");
+      } catch (e) { fail(w, "play қатесі: " + e.message); }
+    }
     if (!f.ex || !f.ex.q || !f.ex.a) fail(w, "ex.q / ex.a жоқ");
     if (!f.f || !f.why) fail(w, "f / why жоқ");
     if (!Array.isArray(f.wrongs) || new Set(f.wrongs).size < 3) fail(w, "wrongs — кемі 3 түрлі қате формула");
@@ -76,11 +120,13 @@ for (const t of TOPICS) {
       const g = f.gen();
       const k = g.ans && g.ans.k;
       if (!(Number.isInteger(k) && k > 0)) { fail(w, `жауап оң бүтін сан емес: ${JSON.stringify(g.ans)} · ${text(g.data)}`); break; }
-      if (!["", "π", "√3"].includes(g.ans.u)) { fail(w, `белгісіз бірлік: ${g.ans.u}`); break; }
+      if (!UNITS.includes(g.ans.u)) { fail(w, `белгісіз бірлік: ${g.ans.u}`); break; }
       if (!Array.isArray(g.wrong) || g.wrong.some(x => !Number.isFinite(x.k))) { fail(w, "wrong ішінде сан емес мән"); break; }
-      if (!figSVG(f.kind, g.labels || {}).startsWith("<svg")) { fail(w, "сұрақтың суреті сызылмады"); break; }
+      const svg = figSVG(f.kind, g.labels || {});
+      if (!svg.startsWith("<svg") || /NaN|undefined/.test(svg)) { fail(w, `сұрақтың суреті сызылмады · ${text(g.data)}`); break; }
+      if (/NaN|undefined/.test(g.data + (g.q || "") + g.work)) { fail(w, `мәтінде NaN/undefined · ${text(g.data)}`); break; }
       if (check) {
-        const [ek, eu] = check(nums(g.data || ""), text(g.data || ""), g.q || "");
+        const [ek, eu] = check(nums(g.data || ""), text(g.data || ""), g.q || "", snums(g.data || ""));
         if (Math.abs(ek - k) > 1e-9 || eu !== g.ans.u) { fail(w, `жауап қате: ${k}${g.ans.u}, керегі ${ek}${eu} · ${text(g.data)} ${g.q || ""}`); break; }
       }
     }
