@@ -133,6 +133,40 @@ const fnum = x => Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x
 /* белгіні нүктенің ортасына қою (lab() — мәтіннің түбі бойынша) */
 const labAt = (p, s, o) => lab(+p[0].toFixed(1), +(p[1] + 5.5).toFixed(1), s, o);
 const dotAt = (p, o, r = 2.6) => `<circle cx="${+p[0].toFixed(2)}" cy="${+p[1].toFixed(2)}" r="${r}" class="dot"${attrs(o)}/>`;
+/* ---------- белгіні бос орынға қою ----------
+   Нүктенің айналасындағы сегіз орынның ішінен ешнәрсені қиып өтпейтінін таңдайды.
+   ctx = {segs: [[P, Q], …] — белгі қиюға тиіс емес кесінділер, boxes: [[x0, y0, x1, y1], …] — бос емес орындар}.
+   pref — алдымен қарайтын орындар, мысалы "ne e n". Қойылған белгінің орны ctx.boxes-қа қосылады. */
+const LBW = html => 6.2 * String(html).replace(/<[^>]+>/g, "").replace(/&\w+;/g, "x").length + 4;
+function segHitsBox(P, Q, b){
+  let t0 = 0, t1 = 1; const dx = Q[0] - P[0], dy = Q[1] - P[1];
+  for(const [pp, qq] of [[-dx, P[0] - b[0]], [dx, b[2] - P[0]], [-dy, P[1] - b[1]], [dy, b[3] - P[1]]]){
+    if(pp === 0){ if(qq < 0) return false; continue; }
+    const r = qq / pp;
+    if(pp < 0){ if(r > t1) return false; if(r > t0) t0 = r; } else { if(r < t0) return false; if(r < t1) t1 = r; }
+  }
+  return true;
+}
+const SPOTS = {e: ["start", 7, 5], w: ["end", -7, 5], n: ["middle", 0, -8], s: ["middle", 0, 18], ne: ["start", 5, -6], nw: ["end", -5, -6], se: ["start", 5, 16], sw: ["end", -5, 16]};
+const dotBox = (p, r = 4) => [p[0] - r, p[1] - r, p[0] + r, p[1] + r];
+/* labH белгісінің алатын орны (x, y — мәтіннің түбі, a — start | middle | end) */
+const lbBox = (x, y, html, a = "middle") => { const w = LBW(html), x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2; return [x0, y - 11, x0 + w, y + 3]; };
+function placeLab(p, html, ctx, pref = "ne", o = {}){
+  const w = LBW(html), order = pref.split(" ").concat(Object.keys(SPOTS));
+  let best = null;
+  order.forEach((k, i) => {
+    if(!SPOTS[k]) return;
+    const [a, dx, dy] = SPOTS[k], x = p[0] + dx, y = p[1] + dy, x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2, b = [x0, y - 11, x0 + w, y + 3];
+    let pen = i * .01 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+    for(const [P, Q] of ctx.segs) if(segHitsBox(P, Q, b)) pen += 3;
+    for(const c of ctx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 20;
+    if(!best || pen < best.pen) best = {pen, a, x, y, b};
+  });
+  ctx.boxes.push(best.b); ctx.last = best;
+  return labH(+best.x.toFixed(1), +best.y.toFixed(1), html, Object.assign({}, o, {a: best.a}));
+}
+/* шеңберді белгі қиюға тиіс емес кесінділерге айналдыру */
+const ringSegs = (C, R, n = 28) => Array.from({length: n}, (_, k) => [polar(C, R, 360 * k / n), polar(C, R, 360 * (k + 1) / n)]);
 /* қадамда «сызылып» шығатын кесінді мен доға (class="draw", pathLength=1) */
 const segD = (A, B, cls, o) => path(`M${P([A])} L${P([B])}`, cls + " draw", Object.assign({pathLength: 1}, o));
 const pathD = (d, cls, o) => path(d, cls + " draw", Object.assign({pathLength: 1}, o));
@@ -171,6 +205,32 @@ function axes(O, u, x0, x1, y0, y1, o = {}){
   g += lab(O[0] + x1*u + 13, O[1] + 18, "x", {sm: true}) + lab(O[0] - 11, O[1] - y1*u - 4, "y", {sm: true});
   if(o.O !== false) g += lab(O[0] - 9, O[1] + 16, "O", {sm: true});
   return g;
+}
+
+/* координаталық жазықтық нүктелерге қарай: барлық нүкте мен O бас нүкте сыяды. Қайтарады {O, u, G, grid} */
+function plane(pts, pad = 1, box = [24, 26, 266, 182], maxU = 26){
+  const xs = pts.map(p => p[0]).concat([0]), ys = pts.map(p => p[1]).concat([0]);
+  const x0 = Math.floor(Math.min(...xs) - pad), x1 = Math.ceil(Math.max(...xs) + pad), y0 = Math.floor(Math.min(...ys) - pad), y1 = Math.ceil(Math.max(...ys) + pad);
+  const W = box[2] - box[0], H = box[3] - box[1], u = Math.min(W / (x1 - x0), H / (y1 - y0), maxU);
+  const O = [box[0] + (W - (x1 - x0) * u) / 2 - x0 * u, box[3] - (H - (y1 - y0) * u) / 2 + y0 * u];
+  /* ctx() — белгілерді қоюға: осьтер мен олардың белгілері (x, y, O) бос емес орын */
+  const ax = [[[O[0] + x0*u, O[1]], [O[0] + x1*u + 12, O[1]]], [[O[0], O[1] - y0*u], [O[0], O[1] - y1*u - 12]]];
+  const lb = [[O[0] - 14, O[1] + 5, O[0] - 4, O[1] + 19], [O[0] + x1*u + 8, O[1] + 7, O[0] + x1*u + 18, O[1] + 21], [O[0] - 16, O[1] - y1*u - 15, O[0] - 6, O[1] - y1*u - 1]];
+  /* тор тым жиі болса (бірлігі 9 px-тен кіші), тор сызықтарын салмаймыз — тек осьтер */
+  return {O, u, G: XY(O, u), grid: axes(O, u, x0, x1, y0, y1, {grid: u >= 9}), x0, x1, y0, y1, ctx: () => ({segs: ax.map(q => q.slice()), boxes: lb.map(b => b.slice())})};
+}
+/* кеңістіктің қиғаш проекциясы: x осі — бізге қарай (төмен-солға, қысқартылған), y — оңға, z — жоғары */
+const OBQ = (O, u) => (x, y, z) => [O[0] + (y - x * .36) * u, O[1] - (z - x * .36) * u];
+function axes3(O, u, X = 4, Y = 5, Z = 4){
+  const Q = OBQ(O, u), o = Q(0, 0, 0);
+  return arrow(o, Q(X, 0, 0), "axis", null, 7) + arrow(o, Q(0, Y, 0), "axis", null, 7) + arrow(o, Q(0, 0, Z), "axis", null, 7)
+    + labAt(Q(X + .55, 0, 0), "x", {sm: true}) + labAt(Q(0, Y + .5, 0), "y", {sm: true}) + labAt(Q(0, 0, Z + .45), "z", {sm: true}) + lab(o[0] - 9, o[1] - 5, "O", {sm: true});
+}
+/* [0,a]×[0,b]×[0,c] қорабының қырлары (Q — проекция); көрінбейтін үш қыры — үзік сызық */
+function box3(Q, a, b, c, cls = "ln", o){
+  const V = (i, j, k) => Q(i * a, j * b, k * c), E = [[[0,0,0],[1,0,0]],[[0,0,0],[0,1,0]],[[0,0,0],[0,0,1]]];
+  const vis = [[[1,0,0],[1,1,0]],[[1,0,0],[1,0,1]],[[0,1,0],[1,1,0]],[[0,1,0],[0,1,1]],[[0,0,1],[1,0,1]],[[0,0,1],[0,1,1]],[[1,1,0],[1,1,1]],[[1,0,1],[1,1,1]],[[0,1,1],[1,1,1]]];
+  return `<g${attrs(o)}>` + E.map(([p, q]) => seg(V(...p), V(...q), "dash")).join("") + vis.map(([p, q]) => seg(V(...p), V(...q), cls)).join("") + "</g>";
 }
 
 /* =====================================================================

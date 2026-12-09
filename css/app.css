@@ -243,6 +243,7 @@ svg.fig{display:block;overflow:visible}
 .fig .lb{font-family:var(--math);font-style:italic;font-size:17px;fill:var(--ink);paint-order:stroke;stroke:var(--card2);stroke-width:4px;stroke-linejoin:round}
 .fig .lb.n{font-family:var(--font);font-style:normal;font-weight:600;font-size:15.5px}
 .fig .lb.sm{font-size:14px}
+.fig .lb .up{font-style:normal}
 .fig .note{font-family:var(--font);font-size:13px;fill:var(--muted)}
 /* бұрыштың белгісі: боялған сектор (.af) + доға (.aa) */
 .fig .an .af{stroke:none}
@@ -251,7 +252,7 @@ svg.fig{display:block;overflow:visible}
 .fig .an.i .af{fill:var(--indigo-fill)} .fig .an.i .aa{stroke:var(--indigo)}
 .fig .an.t .af{fill:var(--f-fill-hl)} .fig .an.t .aa{stroke:var(--f-stroke)}
 .fig .an.k .af{fill:none} .fig .an.k .aa{stroke:var(--ink2);stroke-width:1.5}
-.fig .ln.o{stroke:var(--orange)} .fig .ln.i{stroke:var(--indigo)}
+.fig .ln.o{stroke:var(--orange)} .fig .ln.i{stroke:var(--indigo)} .fig .ln.k{stroke:var(--ink2)}
 .fig .ln.w{stroke-width:3}
 /* координаталар мен векторлар */
 .fig .grid0{stroke:var(--sep);stroke-width:1;fill:none}

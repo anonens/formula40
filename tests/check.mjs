@@ -65,6 +65,18 @@ const CHECKS = {
   chord: (n, d, q) => /CD/.test(q) ? [2 * Math.sqrt(n[0] * n[1]), ""] : [n[0] * n[1] / n[2], ""],
   tanq: (n, d, q) => /трапеция/.test(d) ? [(n[0] + n[1]) / 2, ""] : /периметр/.test(q) ? [2 * (n[0] + n[1]), ""] : [n[0] + n[2] - n[1], ""],
   tans: (n, d, q) => /AB жанама/.test(q) ? [Math.sqrt(n[0] * n[1]), ""] : /CD/.test(q) ? [n[0] ** 2 / n[1] - n[1], ""] : [n[0] ** 2 / n[1], ""],
+  // ВЕКТОРЛАР (s — таңбасымен: A(2; −3) → 2, −3)
+  vcoord: (n, d, q, s) => { const i = /екінші|\sординат/.test(q) ? 1 : 0; return [/қосынды|нүктесінің/.test(q) ? s[i] + s[2 + i] : s[2 + i] - s[i], ""]; },
+  vlen: (n, d) => /\|/.test(d) ? [Math.sqrt(n[1] ** 2 - n[0] ** 2), ""] : [Math.sqrt(n.reduce((t, x) => t + x * x, 0)), ""],
+  midp: (n, d, q, s) => { const k = s.length / 2, i = /аппликата/.test(q) ? 2 : /ордината/.test(q) ? 1 : 0; return [/B нүктесінің/.test(q) ? 2 * s[k + i] - s[i] : (s[i] + s[k + i]) / 2, ""]; },
+  dot: (n, d, q, s) => /φ/.test(d) ? [n[0] * n[1] * Math.cos(n[2] * D2R), ""] : [s.slice(0, s.length / 2).reduce((t, x, i) => t + x * s[s.length / 2 + i], 0), ""],
+  dist: (n, d, q, s) => /AB =/.test(d) ? [s[0] + Math.sqrt(s[3] ** 2 - (s[2] - s[1]) ** 2), ""] : [Math.sqrt(s.slice(0, s.length / 2).reduce((t, x, i) => t + (s[s.length / 2 + i] - x) ** 2, 0)), ""],
+  vcos: (n, d, q, s) => { const k = s.length / 2, a = s.slice(0, k), b = s.slice(k); return [Math.round(Math.acos(a.reduce((t, x, i) => t + x * b[i], 0) / Math.hypot(...a) / Math.hypot(...b)) / D2R), "°"]; },
+  perp: (n, d, q, s) => { const m = (s.length + 1) / 2, a = s.slice(0, m), b = s.slice(m); return [-a.slice(1).reduce((t, x, i) => t + x * b[i], 0) / a[0], ""]; },
+  circeq: (n, d, q, s) => /C\(/.test(d) ? [Math.hypot(s[2] - s[0], s[3] - s[1]), ""]
+    : /x \+ y/.test(d) ? (m => [Math.sqrt(n[0] ** 2 / 4 + n[1] ** 2 / 4 - (m ? (m[1] === "−" ? -1 : 1) * +m[2] : 0)), ""])(/([+−]) (\d+) = 0/.exec(d))
+    : /абсцисса/.test(q) ? [n[0], ""] : /ордината/.test(q) ? [n[1], ""] : [Math.sqrt(n[2]), ""],
+  kperp: (n, d, q) => /арқылы/.test(q) ? [n[1] - n[2] * n[0], ""] : [n[0], ""],
   // АУДАН
   rect: (n) => [n[0] * n[1], ""],
   square: (n, d) => /диагонал/.test(d) ? [n[0] * n[0] / 2, ""] : [n[0] * n[0], ""],
