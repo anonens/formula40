@@ -31,6 +31,48 @@ const D2R = Math.PI / 180;
 /* сан бүтін болмаса — k√3 түрінде */
 const K3 = x => Math.abs(x - Math.round(x)) < 1e-9 ? [Math.round(x), ""] : [x / Math.sqrt(3), "√3"];
 const SIN = {30: [1 / 4, ""], 150: [1 / 4, ""], 90: [1 / 2, ""], 60: [1 / 4, "√3"]};
+/* кеңістік: теңдеулерді мәтіннен оқу (text() кейін). Деректер «, » арқылы бөлінген */
+const NUM = s => s.replace(/−/g, "-");
+const pieces = d => d.split(", ");
+const dot = (p, q) => p.reduce((t, x, i) => t + x * q[i], 0);
+/* «2x − y + 2z + 3 = 0» → {c: [A, B, C], D, k: белгісіз коэффициенттің орны (0–3) немесе −1} */
+function peq(s){
+  const t = NUM(s).replace(/\s*=\s*0\s*$/, "").replace(/\s+/g, ""), c = [0, 0, 0, 0];
+  let k = -1;
+  for (const term of t.match(/[+-]?[^+-]+/g)) {
+    const sg = term[0] === "-" ? -1 : 1, m = /^(\d*|k)([xyz]?)$/.exec(term.replace(/^[+-]/, ""));
+    if (!m) throw new Error("теңдеу оқылмады: " + s);
+    const i = m[2] ? "xyz".indexOf(m[2]) : 3;
+    if (m[1] === "k") { k = i; c[i] = NaN; } else c[i] += sg * (m[1] === "" ? 1 : +m[1]);
+  }
+  return {c: c.slice(0, 3), D: c[3], k};
+}
+/* «x − 1/2 = y + 3/−1 = z/3» → {p: [1, −3, 0], e: [2, −1, 3]} */
+function canon3(s){
+  const p = [], e = [];
+  for (const q of s.split(" = ")) {
+    const i = q.lastIndexOf("/"), m = /^([xyz])(?: ([+−]) (\d+))?$/.exec(q.slice(0, i));
+    if (!m) throw new Error("канондық теңдеу оқылмады: " + s);
+    p.push(m[2] ? (m[2] === "−" ? +m[3] : -m[3]) : 0); e.push(+NUM(q.slice(i + 1)));
+  }
+  return {p, e};
+}
+/* «x = 2 + 3t», «y = −1 + t», «z = 4 − 2t» → {p, e} */
+function param3(ps){
+  const p = [0, 0, 0], e = [0, 0, 0];
+  for (const q of ps) {
+    const m = /^([xyz]) = (.+)$/.exec(q), i = "xyz".indexOf(m[1]);
+    for (const term of NUM(m[2]).replace(/\s+/g, "").match(/[+-]?[^+-]+/g)) {
+      const sg = term[0] === "-" ? -1 : 1, b = term.replace(/^[+-]/, "");
+      if (b.endsWith("t")) e[i] += sg * (b === "t" ? 1 : +b.slice(0, -1)); else p[i] += sg * +b;
+    }
+  }
+  return {p, e};
+}
+/* «M(2; y; −1)» → [2, "y", −1] */
+const pnt = s => /\(([^)]*)\)/.exec(s)[1].split("; ").map(x => /^[−-]?\d+$/.test(x) ? +NUM(x) : x);
+const deg = c => Math.round(Math.acos(c) / D2R);
+
 const CHECKS = {
   // БҰРЫШТАР
   adj: (n, d) => /:/.test(d) ? [180 * n[1] / (n[0] + n[1]), "°"] : /−/.test(d) ? [(180 + n[0]) / 2, "°"] : [180 - n[0], "°"],
@@ -77,6 +119,34 @@ const CHECKS = {
     : /x \+ y/.test(d) ? (m => [Math.sqrt(n[0] ** 2 / 4 + n[1] ** 2 / 4 - (m ? (m[1] === "−" ? -1 : 1) * +m[2] : 0)), ""])(/([+−]) (\d+) = 0/.exec(d))
     : /абсцисса/.test(q) ? [n[0], ""] : /ордината/.test(q) ? [n[1], ""] : [Math.sqrt(n[2]), ""],
   kperp: (n, d, q) => /арқылы/.test(q) ? [n[1] - n[2] * n[0], ""] : [n[0], ""],
+  // КЕҢІСТІК
+  pln: (n, d, q) => {
+    const P = pieces(d);
+    if (/перпендикуляр жазықтық/.test(q)) { const M = pnt(P[0]), N = pnt(P[1]); return [-dot(M, N), ""]; }
+    const E = peq(P[P.length - 1]);
+    if (/ұзындығын/.test(q)) return [Math.hypot(...E.c), ""];
+    const M = pnt(P[0]), i = M.findIndex(x => typeof x === "string"), S0 = E.c.reduce((t, x, j) => j === i ? t : t + x * M[j], E.D);
+    return [-S0 / E.c[i], ""];
+  },
+  lin: (n, d, q) => {
+    const P = pieces(d), I = /абсцисса/.test(q) ? 0 : /(^|\s)ординатасын/.test(q) ? 1 : 2;   /* «координатасы» сөзінде де «ордината» бар */
+    if (/t/.test(d)) { const L = param3(P), z = /yOz/.test(q) ? 0 : /xOz/.test(q) ? 1 : 2, t = -L.p[z] / L.e[z]; return [L.p[I] + t * L.e[I], ""]; }
+    const L = canon3(P[0]);
+    if (/ұзындығын/.test(q)) return [Math.hypot(...L.e), ""];
+    const m = /^([xyz]) = (−?\d+)$/.exec(P[1]), g = "xyz".indexOf(m[1]), t = (+NUM(m[2]) - L.p[g]) / L.e[g];
+    return [L.p[I] + t * L.e[I], ""];
+  },
+  pdist: (n, d) => { const P = pieces(d), E = peq(P[P.length - 1]), M = P.length > 1 ? pnt(P[0]) : [0, 0, 0], c = E.c.slice(0, M.length); return [Math.abs(dot(c, M) + E.D) / Math.hypot(...c), ""]; },
+  icpt: (n, d, q) => { const E = peq(d), X = E.c.map(x => -E.D / x); return [/көлем/.test(q) ? Math.abs(X[0] * X[1] * X[2]) / 6 : X[/O<i>x/.test(q) ? 0 : /O<i>y/.test(q) ? 1 : 2], ""]; },
+  pang: (n, d) => { const [a, b] = pieces(d).map(peq); return [deg(Math.abs(dot(a.c, b.c)) / Math.hypot(...a.c) / Math.hypot(...b.c)), "°"]; },
+  lang: (n, d) => { const [a, b] = pieces(d).map(canon3); return [deg(Math.abs(dot(a.e, b.e)) / Math.hypot(...a.e) / Math.hypot(...b.e)), "°"]; },
+  ppd: (n, d) => { const [a, b] = pieces(d).map(peq), i = a.c.findIndex(x => x), r = b.c[i] / a.c[i]; return [Math.abs(a.D - b.D / r) / Math.hypot(...a.c), ""]; },
+  ppar: (n, d, q) => {
+    const [a, b] = pieces(d).map(peq), A = a.c.concat(a.D), B = b.c.concat(b.D), j = b.k;
+    if (/перпендикуляр/.test(q)) return [-a.c.reduce((t, x, i) => i === j ? t : t + x * b.c[i], 0) / a.c[j], ""];
+    const i = A.findIndex((x, t) => t !== j && x && Number.isFinite(B[t])); return [B[i] / A[i] * A[j], ""];
+  },
+  lpang: (n, d) => { const P = pieces(d), L = canon3(P[0]), E = peq(P[1]); return [Math.round(Math.asin(Math.abs(dot(L.e, E.c)) / Math.hypot(...L.e) / Math.hypot(...E.c)) / D2R), "°"]; },
   // АУДАН
   rect: (n) => [n[0] * n[1], ""],
   square: (n, d) => /диагонал/.test(d) ? [n[0] * n[0] / 2, ""] : [n[0] * n[0], ""],

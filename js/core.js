@@ -48,7 +48,8 @@ function lab(x, y, s, o){
   const num = /^[\d.,°\s]+$/.test(s);
   let inner = esc(s);
   const mm = /^([^_]+)_(.+)$/.exec(s);
-  if(mm) inner = `${esc(mm[1])}<tspan baseline-shift="sub" font-size="72%">${esc(mm[2])}</tspan>`;
+  /* кіші индекс: сан болса тік; «sub» тым төмен түседі, сондықтан −4 */
+  if(mm) inner = `${esc(mm[1])}<tspan${/^\d+$/.test(mm[2]) ? ' class="up"' : ""} baseline-shift="-4" font-size="72%">${esc(mm[2])}</tspan>`;
   const cls = "lb" + (num ? " n" : "") + (o.sm ? " sm" : "");
   return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${o.a || "middle"}"${attrs({"data-v": o.v})}>${inner}</text>`;
 }
@@ -130,6 +131,8 @@ function upAng(O, x, y, lo = 6, hi = 174){
 const fdeg = x => (Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1).replace(".", ",")) + "°";
 /* сан: 2,5 */
 const fnum = x => Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1).replace(".", ",");
+/* мәннің соңы: дәл болса «= 0,5», болмаса «≈ 0,57» (n таңбаға дейін дөңгелектеп) */
+const approx = (x, n = 2) => { const r = Math.round(x * 10 ** n) / 10 ** n; return (Math.abs(x - r) < 1e-9 ? "= " : "≈ ") + String(r).replace(".", ",").replace("-", "−"); };
 /* белгіні нүктенің ортасына қою (lab() — мәтіннің түбі бойынша) */
 const labAt = (p, s, o) => lab(+p[0].toFixed(1), +(p[1] + 5.5).toFixed(1), s, o);
 const dotAt = (p, o, r = 2.6) => `<circle cx="${+p[0].toFixed(2)}" cy="${+p[1].toFixed(2)}" r="${r}" class="dot"${attrs(o)}/>`;
@@ -221,10 +224,10 @@ function plane(pts, pad = 1, box = [24, 26, 266, 182], maxU = 26){
 }
 /* кеңістіктің қиғаш проекциясы: x осі — бізге қарай (төмен-солға, қысқартылған), y — оңға, z — жоғары */
 const OBQ = (O, u) => (x, y, z) => [O[0] + (y - x * .36) * u, O[1] - (z - x * .36) * u];
-function axes3(O, u, X = 4, Y = 5, Z = 4){
+function axes3(O, u, X = 4, Y = 5, Z = 4, oLab = true){
   const Q = OBQ(O, u), o = Q(0, 0, 0);
   return arrow(o, Q(X, 0, 0), "axis", null, 7) + arrow(o, Q(0, Y, 0), "axis", null, 7) + arrow(o, Q(0, 0, Z), "axis", null, 7)
-    + labAt(Q(X + .55, 0, 0), "x", {sm: true}) + labAt(Q(0, Y + .5, 0), "y", {sm: true}) + labAt(Q(0, 0, Z + .45), "z", {sm: true}) + lab(o[0] - 9, o[1] - 5, "O", {sm: true});
+    + labAt(Q(X + .55, 0, 0), "x", {sm: true}) + labAt(Q(0, Y + .5, 0), "y", {sm: true}) + labAt(Q(0, 0, Z + .45), "z", {sm: true}) + (oLab ? lab(o[0] - 9, o[1] - 5, "O", {sm: true}) : "");
 }
 /* [0,a]×[0,b]×[0,c] қорабының қырлары (Q — проекция); көрінбейтін үш қыры — үзік сызық */
 function box3(Q, a, b, c, cls = "ln", o){
@@ -338,6 +341,14 @@ const WHY = {
   hk: "Ұқсас фигуралардың сәйкес кесінділерінің (биіктіктерінің де) қатынасы k",
   tch: "Жанама мен хорданың арасындағы бұрыш хорда кесетін доғаның жартысына тең",
   sub: "Белгілі формулаға мәнін қоямыз",
+  coll: "Коллинеар векторлар: бірі екіншісінің t еселігі, координаталары пропорционал",
+  proj: "Қашықтық — вектордың нормальға түсірілген проекциясының ұзындығы",
+  comp: "Тікбұрышты үшбұрыштың сүйір бұрыштарының қосындысы 90°",
+  perps: "Қабырғалары сәйкесінше перпендикуляр бұрыштар тең немесе қосындысы 180°",
+  cof: "cos(90° − φ) = sin φ",
+  vlen: "Вектордың ұзындығы: √(x² + y² + z²)",
+  pdist: "Нүктеден жазықтыққа дейінгі қашықтықтың формуласы",
+  lang: "Түзулердің арасындағы бұрыш: cos φ = |a·b| / (|a|·|b|)",
   sum: "Барлық бөлікті қосамыз",
   count: "Әрқайсысын екі рет санадық, сондықтан 2-ге бөлеміз"
 };

@@ -14,7 +14,6 @@ const n2 = x => sup(x, 2), COS = fn("cos") + " ";
 const pt = (...c) => "(" + c.map(nm).join("; ") + ")";             /* (2; −3) */
 const mn = x => x < 0 ? "(" + nm(x) + ")" : String(x);            /* 3 − (−2) */
 const fs = x => fnum(x).replace("-", "−");                        /* −2,5 */
-const fx = x => (Math.abs(x * 10 - Math.round(x * 10)) < 1e-9 ? "" : "≈ ") + fs(x);
 const tsub = (x, s) => `${x}<tspan baseline-shift="sub" font-size="72%">${s}</tspan>`;
 const ssum = a => a.reduce((t, x) => t + x, 0);
 const signs = t => t.map(x => Math.random() < .5 ? -x : x);
@@ -464,7 +463,7 @@ const VEC_F = [
       draw: p => { const O = PG.G(0, 0), A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by);
         return PG.grid + angMark(O, A, B, 20, "o", "φ", null, 33) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + dotAt(O); },
       out: p => { const k = p.ax * p.bx + p.ay * p.by, la = p.ax ** 2 + p.ay ** 2, lb = p.bx ** 2 + p.by ** 2, c = k / Math.sqrt(la * lb);
-        return eq(COS + ph, fr(nm(k), sq(la) + DOT + sq(lb)), fx(+c.toFixed(2))) + `<span class="pn">${ph} ≈ ${fdeg(Math.acos(clamp(c, -1, 1)) / D2R)}</span>`; }
+        return eq(COS + ph, fr(nm(k), sq(la) + DOT + sq(lb))) + " " + approx(c) + `<span class="pn">${ph} ≈ ${fdeg(Math.acos(clamp(c, -1, 1)) / D2R)}</span>`; }
     }
   },
   {
@@ -571,7 +570,7 @@ const VEC_F = [
       p: {k: 2}, sl: [{k: "k", min: -3, max: 3, step: .5, lab: "k₁"}],
       draw: p => { const G = PG.G, O = G(0, 0), lin = (dx, dy, cls) => { const t = Math.min(dx ? 5 / Math.abs(dx) : 1e9, dy ? 3 / Math.abs(dy) : 1e9); return seg(G(-t * dx, -t * dy), G(t * dx, t * dy), cls); };
         return PG.grid + lin(1, p.k, "ln o w") + lin(-p.k, 1, "ln i w") + ra(O, unit2(O, G(1, p.k)), unit2(O, G(-p.k, 1)), null, 10) + dotAt(O); },
-      out: p => p.k === 0 ? eq(K1, "0") + `<span class="pn">перпендикуляр түзу — тік түзу (${x_} = 0), оның бұрыштық коэффициенті жоқ</span>` : eq(K1, fs(p.k)) + ",&nbsp; " + eq(K2, "−1 : " + K1, fx(-1 / p.k)) + `<span class="pn">${eq(K1 + DOT + K2, "−1")}</span>`
+      out: p => p.k === 0 ? eq(K1, "0") + `<span class="pn">перпендикуляр түзу — тік түзу (${x_} = 0), оның бұрыштық коэффициенті жоқ</span>` : eq(K1, fs(p.k)) + ",&nbsp; " + eq(K2, "−1 : " + K1) + " " + approx(-1 / p.k) + `<span class="pn">${eq(K1 + DOT + K2, "−1")}</span>`
     }
   }
 ];

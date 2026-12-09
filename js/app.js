@@ -398,7 +398,8 @@ function buildQuiz(){
   return ids.map(id => {
     const f = BY[id];
     if(Math.random() < .4){
-      const opts = shuffle([{h: f.qf || f.f, ok: true}, ...shuffle(f.wrongs).slice(0, 3).map(w => ({h: eq(T.sym, w), ok: false}))]);
+      /* қате нұсқалар: тақырыптың белгісі болса (S =, V =) алдына қосамыз, болмаса — нұсқа өзі толық формула */
+      const sy = f.sym ?? T.sym, opts = shuffle([{h: f.qf || f.f, ok: true}, ...shuffle(f.wrongs).slice(0, 3).map(w => ({h: sy ? eq(sy, w) : w, ok: false}))]);
       return {id, type: "f", labels: Object.assign({}, f.qLabels || {}), step: f.cardStep,
         q: T.qPick, data: "", opts, work: f.qf || f.f, why: f.why};
     }
