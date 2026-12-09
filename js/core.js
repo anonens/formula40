@@ -41,7 +41,8 @@ function ra(p, d1, d2, o, s = 10){
   return path(`M${P([a])} L${P([b])} L${P([c])}`, "mk", o);
 }
 /* белгі: «d_1» → d және кіші 1; сан болса — тік әріп */
-function lab(x, y, s, o = {}){
+function lab(x, y, s, o){
+  o = o || {};
   if(s == null || s === "") return "";
   s = String(s);
   const num = /^[\d.,°\s]+$/.test(s);
