@@ -1,0 +1,9 @@
+# Vercel-дің жергілікті баптауы
+.vercel
+# Кілттер тұратын файлдар — GitHub-қа ешқашан салмаңыз
+.env
+.env.*
+# Басқа
+node_modules
+.DS_Store
+Thumbs.db

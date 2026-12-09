@@ -1,0 +1,10 @@
+{
+  "name": "formula40",
+  "private": true,
+  "type": "module",
+  "description": "Формула40 — геометрия формулаларын шығарып алу және аралықпен жаттау (JUZ40). Статикалық сайт, Vercel.",
+  "scripts": {
+    "test": "node tests/check.mjs",
+    "dev": "python3 -m http.server 5173"
+  }
+}
