@@ -163,7 +163,9 @@ function renderTree(){
 /* ағаштың әр деңгейі бір қатарға сыюы керек (әйтпесе сызықтар карталардың астынан өтеді):
    карталар біркелкі кішірейеді, тым тар болса — сызықсыз торға ауысамыз */
 function fitTree(){
-  const t = $("#tree"), rows = $$(".lvlrow", t);
+  const t = $("#tree");
+  if(!t) return;
+  const rows = $$(".lvlrow", t);
   if(!rows.length) return;
   const n = Math.max(...rows.map(r => r.children.length)), w = Math.min(236, Math.floor((t.clientWidth - (n - 1) * 16) / n));
   t.style.setProperty("--cw", w + "px");

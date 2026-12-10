@@ -1,6 +1,6 @@
 "use strict";
 /* =====================================================================
-   ТАҚЫРЫП: КӨЛЕМ (стереометрия) — 7 формула, түбірі тікбұрышты параллелепипед
+   ТАҚЫРЫП: КӨЛЕМ (стереометрия) — 12 формула, түбірі тікбұрышты параллелепипед
    ===================================================================== */
 {
 /* ---------- суреттер ---------- */
@@ -30,7 +30,7 @@ Object.assign(FIG, {
     g += seg(mid(A, B), mid(D, C), "ln", o) + seg(mid(A, D), mid(B, C), "ln", o);
     g += seg(mid(D, C), p(mid(D, C)), "ln", o) + seg(p(D, .5), p(C, .5), "ln", o);
     g += seg(p(B, .5), p(C, .5), "ln", o) + seg(mid(B, C), p(mid(B, C)), "ln", o);
-    g += lab(135, 191, L(Lb, "a", "a"), {v: "1-2"}) + lab(69, 125, L(Lb, "a", "a"), {a: "end", v: "1-2"}) + lab(226, 158, L(Lb, "a", "a"), {a: "start", v: "1-2"});
+    g += lab(135, 191, L(Lb, "a", "a"), {v: "1-2"}) + lab(69, 125, L(Lb, "a", "a"), {a: "end", v: "1-2"}) + lab(232, 163, L(Lb, "a", "a"), {a: "start", v: "1-2"});
     g += lab(110, 191, "a", {v: "3", sm: true}) + lab(160, 191, "a", {v: "3", sm: true}) + lab(69, 125, "2a", {a: "end", v: "3"});
     return g;
   },
@@ -39,7 +39,7 @@ Object.assign(FIG, {
     let g = poly([A, B, up(B), up(A)], "sh") + poly([up(A), up(B), up(C)], "hl");
     g += seg(A, C, "dash") + seg(C, B, "dash") + seg(C, up(C), "dash");
     for(const t of [25, 50, 75]) g += poly([up(A, t), up(B, t), up(C, t)], "sh2", {"data-v": "2"});
-    g += lab(130, 61, L(Lb, "S", "S")) + lab(46, 124, L(Lb, "h", "h"), {a: "end"});
+    g += lab(108, 63, L(Lb, "S", "S")) + lab(46, 124, L(Lb, "h", "h"), {a: "end"});
     return g;
   },
   cyl(Lb){
@@ -50,7 +50,8 @@ Object.assign(FIG, {
     g += `<ellipse cx="${cx}" cy="${t}" rx="${rx}" ry="${ry}" class="sh2" data-v="2"/>`;
     for(const y of [88, 123]) g += `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" class="sh2" data-v="3"/>`;
     g += seg([cx, t], [cx + rx, t], "ln") + `<circle cx="${cx}" cy="${t}" r="2.6" class="dot"/>`;
-    g += lab(cx + rx / 2, t - 6, L(Lb, "R", "R")) + lab(cx + rx + 12, 110, L(Lb, "h", "h"), {a: "start"});
+    /* R — радиустың астында: үстіңгі эллипстің артқы доғасы мен радиустың арасы тар */
+    g += lab(f2(cx + rx * .3), t + 15, L(Lb, "R", "R"), {sm: !Object.keys(Lb).length}) + lab(cx + rx + 12, 110, L(Lb, "h", "h"), {a: "start"});
     return g;
   },
   pyr(Lb){
@@ -59,7 +60,7 @@ Object.assign(FIG, {
     let py = poly([b0, b1, Tp], "sh") + poly([b1, b2, Tp], "hl");
     py += seg(b0, b3, "dash") + seg(b3, b2, "dash") + seg(b3, Tp, "dash") + seg(Tp, O, "dash") + ra(O, [1, 0], [0, -1], null, 8);
     py += `<circle cx="${O[0]}" cy="${O[1]}" r="2.4" class="dot"/>`;
-    py += lab(158, 100, L(Lb, "h", "h"), {a: "start"}) + lab(110, 163, L(Lb, "S", "S")) + lab(122, 190, L(Lb, "ab", ""));
+    py += lab(145, 120, L(Lb, "h", "h"), {a: "end"}) + lab(110, 163, L(Lb, "S", "S")) + lab(122, 190, L(Lb, "ab", ""));
     /* 2–4-қадам: куб = 3 пирамида (ортақ төбесі — артқы төменгі D) */
     const A0 = [78, 172], B0 = [178, 172], C0 = [236, 134], D0 = [136, 134], up = q => [q[0], q[1] - 100];
     const A1 = up(A0), B1 = up(B0), C1 = up(C0), D1 = up(D0);
@@ -81,7 +82,7 @@ Object.assign(FIG, {
     /* 4-қадам: дәл сондай цилиндр */
     const o = {"data-v": "4"};
     g += `<ellipse cx="${cx}" cy="${Tp[1]}" rx="${rx}" ry="${ry}" class="dash" data-v="4"/>` + seg([cx - rx, Tp[1]], [cx - rx, by], "dash", o) + seg([cx + rx, Tp[1]], [cx + rx, by], "dash", o);
-    g += lab(158, 112, L(Lb, "h", "h"), {a: "start"}) + lab(cx + rx / 2 + 4, by - 6, L(Lb, "R", "R"));
+    g += lab(158, 112, L(Lb, "h", "h"), {a: "start"}) + lab(f2(cx + rx * .44), by - 2, L(Lb, "R", "R"), {sm: !Object.keys(Lb).length});
     return g;
   },
   sphere(Lb){
@@ -95,7 +96,7 @@ Object.assign(FIG, {
     const r = 56, er = 14, hx = 76, kx = 220, yb = 152, yt = yb - r;
     let hc = path(`M${hx - r} ${yb} A${r} ${r} 0 0 1 ${hx + r} ${yb} A${r} ${er} 0 0 1 ${hx - r} ${yb} Z`, "sh");
     hc += path(`M${hx - r} ${yb} A${r} ${er} 0 0 1 ${hx + r} ${yb}`, "dash");
-    hc += seg([hx, yb], [hx + r, yb], "ln") + `<circle cx="${hx}" cy="${yb}" r="2.4" class="dot"/>` + lab(hx + r / 2, yb - 18, "R", {sm: true});
+    hc += seg([hx, yb], [hx + r, yb], "ln") + `<circle cx="${hx}" cy="${yb}" r="2.4" class="dot"/>` + lab(hx + r + 5, yb + 4, "R", {a: "start", sm: true});
     hc += path(`M${kx - r} ${yt} L${kx - r} ${yb} A${r} ${er} 0 0 0 ${kx + r} ${yb} L${kx + r} ${yt} A${r} ${er} 0 0 1 ${kx - r} ${yt} Z`, "sh");
     hc += path(`M${kx - r} ${yb} A${r} ${er} 0 0 1 ${kx + r} ${yb}`, "dash");
     hc += `<ellipse cx="${kx}" cy="${yt}" rx="${r}" ry="${er}" class="hl"/>`;
@@ -108,14 +109,121 @@ Object.assign(FIG, {
     hc += `<ellipse cx="${kx}" cy="${ys}" rx="${z}" ry="${er * z / r}" class="sh2" data-v="${o4}"/>`;
     hc += lab(148, ys + 6, "=", {v: o4});
     return `<g data-v="1-1">${s}</g><g data-v="6">${s}</g><g data-v="2-5">${hc}</g>`;
+  },
+  /* дұрыс тетраэдр: табаны — тең қабырғалы үшбұрыш, төбесі табанның центріне түседі (Пифагор → h) */
+  tetv(Lb){
+    const solo = Object.keys(Lb).length > 0;
+    if(solo){
+      const C = [150, 158], Tp = [150, f2(158 - 84 * Math.SQRT2)], pr = pyrN([100, 220, 340], C, 84, 22, Tp);
+      let g = pr.g + edgeLab(pr.B[0], pr.B[2], C, L(Lb, "a", "a"), null, 14);
+      if(Lb.h != null) g += seg(Tp, C, "dash") + dotAt(C) + lab(157, 105, Lb.h, {a: "start"});
+      return g;
+    }
+    /* шығарылуы: тетраэдр сол жаққа ығысады, тікбұрышты үшбұрыш оң жаққа «жайылып» шығады — белгілер сонда */
+    const rx = 80, C = [96, 158], H = f2(rx * Math.SQRT2), Tp = [96, f2(158 - H)], pr = pyrN([100, 220, 340], C, rx, 21, Tp), [B0, B1, B2] = pr.B, o3 = {"data-v": "3"};
+    let g = pr.g + poly([B0, B1, B2], "sh2", {"data-v": "2-2"}) + lab(106, 162, "S", {v: "2-2"});
+    g += poly([Tp, C, B2], "sh3", {"data-v": "3", style: "stroke:none"}) + seg(Tp, C, "dash", o3) + seg(C, B2, "ln o", o3) + ra(C, [0, -1], unit2(C, B2), o3, 7) + dotAt(C, o3);
+    g += edgeLab(B0, B2, C, "a", null, 14) + edgeLab(Tp, B2, C, "a", null, 12);
+    /* тікбұрышты үшбұрыштың нақты пішіні: катеттері R = a/√3 және h, гипотенузасы a */
+    const P = [196, 158], Q = [196, Tp[1]], A = [196 + rx, 158];
+    let t = poly([Q, P, A], "sh3", {style: "stroke:none"}) + seg(Q, P, "dash") + seg(P, A, "ln o") + seg(Q, A, "ln") + ra(P, [0, -1], [1, 0], null, 9);
+    t += lab(189, f2((Q[1] + P[1]) / 2 + 5), "h", {a: "end"}) + lab(P[0] + rx / 2, 177, "R") + edgeLab(Q, A, P, "a", null, 12);
+    return `<g data-tf="1:translate(54px,0px)|3:translate(0px,0px)">${g}</g><g data-v="3" data-tf="1:translate(-50px,0px)|3:translate(0px,0px)">${t}</g>`;
+  },
+  /* қиық пирамида = толық пирамида − үстіндегі кіші пирамида (ұқсас) */
+  frpyr(Lb){
+    const solo = Object.keys(Lb).length > 0, angs = ANGS[4], C = [140, 156], k = .5, H = 62, Ap = [140, 156 - H / (1 - k)];
+    const fq = frustN(angs, C, 96, 26, k, H, solo ? "sh" : () => ["sh", {"data-cl": "1:sh|5:sh2"}]), {B, T, Ct} = fq, n = angs.length;
+    /* өлшем сызығы оң жақта: x — кіші пирамиданың биіктігі, h — табандардың арасы */
+    const X = 238, dim = (y1, y2, s, v) => path(`M${X - 4} ${f2(y1)} H${X + 4} M${X} ${f2(y1)} V${f2(y2)} M${X - 4} ${f2(y2)} H${X + 4}`, "mk", v ? {"data-v": v} : null) + lab(X + 7, f2((y1 + y2) / 2 + 5), s, {a: "start", v});
+    let g = fq.g + seg(Ct, C, "dash") + dotAt(C) + dim(Ct[1], C[1], L(Lb, "h", "h"));
+    if(solo && Lb.a != null){
+      const i = frontI(angs), Mb = mid2(B[i], B[(i + 1) % n]);
+      g += lab(f2(Mb[0]), f2(Mb[1] + 18), Lb.a) + lab(146, 99, Lb.b, {a: "start"});
+    }
+    g += lab(110, 166, L(Lb, "S", "S")) + lab(93, 99, L(Lb, "s", "s"), {a: "end"});
+    if(solo) return g;
+    /* 2: кіші пирамида толықтырады; 3: ол үлкенге ұқсас; 4: оны алып тастаймыз */
+    const sp = pyrN(angs, Ct, 96 * k, 26 * k, Ap, () => ["shl", {"data-cl": "2:shl|3:sh3"}]).g + seg(Ap, Ct, "dash") + dotAt(Ct);
+    g += `<g data-v="2-4" data-tf="1:translate(0px,0px)|4:translate(0px,-24px)">${sp}</g>` + dim(Ap[1], Ct[1], "x", "2-3");
+    return g;
+  },
+  /* қиық конус — табандары дөңгелек қиық пирамида */
+  frust(Lb){
+    const solo = Object.keys(Lb).length > 0, cx = 150, yb = 160, R = 96, ry = 22, yt = 62, r = 48, ryt = 11;
+    let g = frBody(cx, yb, R, ry, yt, r, ryt, "sh", solo ? null : {"data-cl": "1:sh|4:sh2"}) + halfE([cx, yb], R, ry, false, "dash") + ell([cx, yt], r, ryt, "hl", solo ? null : {"data-cl": "1:hl|3:sh2"});
+    if(!solo){
+      /* 2: іштей сызылған алтыбұрышты қиық пирамида; алдыңғы қыры биіктіктің үстіне түспесін — екі төбесі алдыңғы жақта */
+      const A6 = [0, 60, 120, 180, 240, 300], hb = A6.map(t => E([cx, yb], R, ry, t)), ht = A6.map(t => E([cx, yt], r, ryt, t));
+      /* жақтары ішке көлбеген — жоғарыдан бүйірдегі жақтар да көрінеді */
+      const vF = i => Math.sin(midT(A6, i) * D2R) > -.11;
+      let hx = "";
+      for(let i = 0; i < 6; i++){ const j = (i + 1) % 6; hx += seg(hb[i], hb[j], vF(i) ? "ln k" : "dash") + seg(ht[i], ht[j], "ln k") + seg(hb[i], ht[i], vF(i) || vF((i + 5) % 6) ? "ln k" : "dash"); }
+      g += `<g data-v="2-2">${hx}</g>` + ell([cx, yb], R, ry, "sh2", {"data-v": "3-3"});
+    }
+    g += seg([cx, yb], [cx + R, yb], "ln") + seg([cx, yt], [cx + r, yt], "ln") + dotAt([cx, yb]) + dotAt([cx, yt]) + seg([cx, yt], [cx, yb], "dash");
+    g += lab(cx - 7, 116, L(Lb, "h", "h"), {a: "end"}) + lab(f2(cx + R * .3), yb - 3, L(Lb, "R", "R"), {sm: !solo}) + lab(cx + r / 2, yt - ryt - 5, L(Lb, "r", "r"), {sm: !solo});
+    return g;
+  },
+  /* шар сегменті: шардың шығарылуындағыдай (Архимед), 5: сектор = сегмент + конус */
+  segv(Lb){
+    const solo = Object.keys(Lb).length > 0;
+    /* 1 және 5: шар, жоғарғы сегменті; h — оң жақтағы өлшем сызығы (сегменттің ішінде қима шеңберінің артқы доғасы өтеді) */
+    const S0 = [150, 102], R = 80, hp = 34, yp = S0[1] - R + hp, w = f2(Math.sqrt(R * R - (R - hp) ** 2)), ew = f2(w * .24), O1 = [S0[0], yp];
+    const ball = `<circle cx="${S0[0]}" cy="${S0[1]}" r="${R}" class="sh"/>`;
+    const cap = path(`M${f2(S0[0] - w)} ${yp} A${R} ${R} 0 0 1 ${f2(S0[0] + w)} ${yp} A${w} ${ew} 0 0 1 ${f2(S0[0] - w)} ${yp} Z`, "sh2") + halfE(O1, w, ew, false, "dash");
+    const X = 242, hDim = path(`M${X - 4} ${S0[1] - R} H${X + 4} M${X} ${S0[1] - R} V${yp} M${X - 4} ${yp} H${X + 4}`, "mk") + lab(X + 7, f2((S0[1] - R + yp) / 2 + 5), L(Lb, "h", "h"), {a: "start"});
+    const axis = seg([S0[0], S0[1] - R], O1, "dash") + dotAt(O1) + dotAt(S0);
+    const seg1 = ball + cap + axis + hDim + seg(S0, [S0[0] + R, S0[1]], "ln") + lab(S0[0] + R / 2, S0[1] + 18, L(Lb, "R", "R"));
+    /* сектор: конустың төбесі — шардың центрі, жасаушысы — R */
+    const A = [S0[0] + w, yp], sec = ball + path(`M${f2(S0[0] - w)} ${yp} L${S0[0]} ${S0[1]} L${A[0]} ${yp} A${w} ${ew} 0 0 1 ${f2(S0[0] - w)} ${yp} Z`, "sh3") + cap + axis + hDim + edgeLab(S0, A, O1, L(Lb, "R", "R"), null, 12);
+    if(solo) return Lb.sec ? sec : seg1;
+    /* 2–4: жарты шар және R × R цилиндр, ішінде төңкерілген конус */
+    const r = 56, er = 14, hx = 76, kx = 220, yb = 152, yt = yb - r, y2 = yt + 22, z2 = yb - y2, w2 = f2(Math.sqrt(r * r - z2 * z2)), e2 = f2(er * w2 / r);
+    let a = path(`M${hx - r} ${yb} A${r} ${r} 0 0 1 ${hx + r} ${yb} A${r} ${er} 0 0 1 ${hx - r} ${yb} Z`, "sh") + path(`M${hx - r} ${yb} A${r} ${er} 0 0 1 ${hx + r} ${yb}`, "dash");
+    a += seg([hx, yb], [hx + r, yb], "ln") + dotAt([hx, yb], null, 2.4);
+    a += cylBody(kx, yt, yb, r, er, "sh") + halfE([kx, yb], r, er, false, "dash") + ell([kx, yt], r, er, "hl");
+    /* 2: кез келген биіктіктегі қималар тең (шардың шығарылуындағыдай) */
+    const z = 28, ys = yb - z, rs = f2(Math.sqrt(r * r - z * z)), o2 = {"data-v": "2-2"};
+    a += path(`M${kx - r} ${yt} L${kx} ${yb} L${kx + r} ${yt} A${r} ${er} 0 0 0 ${kx - r} ${yt} Z`, "sh3", o2);
+    a += ell([hx, ys], rs, f2(er * rs / r), "hl", o2) + ell([kx, ys], r, er, "hl", o2) + ell([kx, ys], z, f2(er * z / r), "sh3", o2);
+    /* жарты шардың R белгісі — радиустың ұшында (күмбездің ішінде қималар өтеді) */
+    a += lab(hx + r + 5, yb + 4, "R", {a: "start", sm: true}) + lab(kx + r + 8, (yt + yb) / 2 + 5, "R", {a: "start", sm: true, v: "2-2"}) + lab(148, ys + 6, "=", {v: "2-2"});
+    /* 3–4: сегмент ↔ цилиндрдің h қабаты минус қиық конус */
+    const o3 = {"data-v": "3-4"};
+    a += path(`M${f2(hx - w2)} ${y2} A${r} ${r} 0 0 1 ${f2(hx + w2)} ${y2} A${w2} ${e2} 0 0 1 ${f2(hx - w2)} ${y2} Z`, "sh2", o3) + halfE([hx, y2], w2, e2, false, "dash", o3);
+    a += cylBody(kx, yt, y2, r, er, "sh2", o3);
+    a += path(`M${kx - r} ${yt} L${kx - z2} ${y2} A${z2} ${f2(er * z2 / r)} 0 0 0 ${kx + z2} ${y2} L${kx + r} ${yt} A${r} ${er} 0 0 0 ${kx - r} ${yt} Z`, "sh3", o3);
+    a += seg([kx, yt], [kx + r, yt], "ln", o3) + dotAt([kx, yt], o3, 2.4) + lab(kx + r / 2, yt - er - 3, "R", {sm: true, v: "3-4"});
+    /* бір h — екі денеге ортақ: қималары бір биіктікте */
+    a += path(`M146 ${yt} H154 M150 ${yt} V${y2} M146 ${y2} H154`, "mk", o3) + lab(143, (yt + y2) / 2 + 5, "h", {a: "end", v: "3-4"});
+    return `<g data-v="1-1">${seg1}</g><g data-v="2-4">${a}</g><g data-v="5">${sec}</g>`;
+  },
+  /* шардың қимасы: центрден түсірілген перпендикуляр қиманың центріне түседі; Пифагор */
+  ssec(Lb){
+    const solo = Object.keys(Lb).length > 0, o = s => solo ? {} : {"data-v": s}, ov = s => solo ? null : s;
+    const S0 = [150, 104], R = 82, dp = 46, ys = S0[1] - dp, w = f2(Math.sqrt(R * R - dp * dp)), O1 = [S0[0], ys], A = [S0[0] + w, ys];
+    let g = `<circle cx="${S0[0]}" cy="${S0[1]}" r="${R}" class="sh"/>` + ell(O1, w, f2(w * .3), "sh2");
+    g += poly([S0, O1, A], "sh3", Object.assign({style: "stroke:none"}, o("3"))) + seg(S0, O1, "dash", o("2")) + seg(S0, A, "ln i", o("3")) + seg(O1, A, "ln o");
+    g += ra(O1, [0, 1], [1, 0], o("2"), 8) + dotAt(O1) + dotAt(S0, o("2"));
+    g += lab(178, 55, L(Lb, "r", "r"), {sm: !solo}) + lab(143, 98, L(Lb, "d", "d"), {a: "end", v: ov("2")}) + edgeLab(S0, A, O1, L(Lb, "R", "R"), {v: ov("3")}, 15);
+    if(!solo) g += lab(118, 62, "S", {v: "5"});
+    return g;
   }
 });
 
 /* ---------- 2-тақырып: КӨЛЕМ ----------
    Түбір — тікбұрышты параллелепипед (бірлік кубтар).
    Параллелепипед → куб, призма (Кавальери) → цилиндр;
-   куб → пирамида (куб = 3 пирамида) → конус → шар (Архимед: жарты шар = цилиндр − конус). */
+   куб → пирамида (куб = 3 пирамида) → конус → шар (Архимед: жарты шар = цилиндр − конус);
+   пирамида → дұрыс тетраэдр (Пифагор), қиық пирамида (ұқсастық) → қиық конус;
+   шар → сегмент пен сектор (Архимед), шардың қимасы (Пифагор). */
 const VV = v("V"), THIRD = fr("1", "3");
+const a_ = v("a"), h_ = v("h"), R_ = v("R"), r_ = v("r"), d_ = v("d"), x_ = v("x"), s_ = v("s"), z_ = v("z"), SQ = x => sup(x, 2);
+/* қате жауап бүтін болсын */
+const iw = (x, u = "") => ans(Math.round(x), u);
+/* «1√6» емес, «√6» */
+const kr = (k, n) => (k === 1 ? "" : k) + sq(n);
 const VOL_F = [
   {
     id: "box", lvl: 0, name: "Параллелепипед", sub: "тікбұрышты", kind: "box", cardStep: 1,
@@ -218,6 +326,42 @@ const VOL_F = [
     }
   },
   {
+    id: "tetv", lvl: 3, parent: "pyr", name: "Дұрыс тетраэдр", sub: "барлық қыры a", kind: "tetv", cardStep: 1,
+    f: eq(VV, fr(sup(a_, 3) + sq("2"), "12")), f2: "биіктігі: " + eq(h_, fr(a_ + sq("6"), "3")),
+    why: "Тетраэдр — үшбұрышты пирамида. Табаны " + eq(S, fr(SQ(a_) + sq("3"), "4")) + ", биіктігі Пифагордан " + eq(h_, fr(a_ + sq("6"), "3")) + ", сосын " + THIRD + DOT + S + DOT + h_ + ".",
+    steps: [
+      {t: "Дұрыс тетраэдрдің 6 қыры да тең — " + a_ + ". Ол — табаны үшбұрыш пирамида.", m: ""},
+      {t: "Табаны — қабырғасы " + a_ + " тең қабырғалы үшбұрыш.", m: eq(S, fr(SQ(a_) + sq("3"), "4")), th: "equi"},
+      {t: "Төбесі табанның центріне түседі. Центрден табанның төбесіне дейінгі қашықтық — сырттай сызылған шеңбердің радиусы.", m: eq(R_, fr(a_, sq("3"))), th: "req"},
+      {t: "Бүйір қыры " + a_ + " — тікбұрышты үшбұрыштың гипотенузасы. Биіктікті табамыз:", m: eq(SQ(h_), SQ(a_) + " − " + fr(SQ(a_), "3"), fr("2" + SQ(a_), "3")) + " ⇒ " + eq(h_, fr(a_ + sq("6"), "3")), th: "pyth"},
+      {t: "Пирамиданың көлеміне қоямыз: " + eq(sq("3") + DOT + sq("6"), sq("18"), "3" + sq("2")) + ".", m: eq(VV, THIRD + DOT + fr(SQ(a_) + sq("3"), "4") + DOT + fr(a_ + sq("6"), "3"), fr(sup(a_, 3) + sq("2"), "12")), th: "sub"}
+    ],
+    ex: {q: "Дұрыс тетраэдрдің қыры 6. Көлемі қанша?", a: eq(VV, fr("216" + sq("2"), "12"), "18" + sq("2"))},
+    wrongs: [fr(sup(a_, 3) + sq("3"), "12"), fr(sup(a_, 3) + sq("2"), "4"), SQ(a_) + sq("3"), THIRD + sup(a_, 3)],
+    gen(){
+      const u = Math.random();
+      if(u < .3){
+        /* a = k√2: a³ = 2k³√2, сонда V = 4k³/12 */
+        const k = pick([3, 6]), V = k ** 3 / 3;
+        return {labels: {a: k + "√2"}, step: 1, data: `${a_} = ${kr(k, "2")}`, ans: ans(V), wrong: [ans(k ** 3), ans(2 * V), ans(V, "√2")],
+          work: eq(sup(a_, 3), sup("(" + kr(k, "2") + ")", 3), 2 * k ** 3 + sq("2")) + "; " + eq(VV, fr(2 * k ** 3 + sq("2") + DOT + sq("2"), "12"), fr(4 * k ** 3, "12"), V)};
+      }
+      if(u < .55){
+        const a = pick([6, 12]), k = a ** 3 / 12;
+        return {labels: {a}, step: 1, data: `${a_} = ${a}`, ans: ans(k, "√2"), wrong: [ans(k, "√3"), ans(3 * k, "√2"), ans(2 * k, "√2")], work: eq(VV, fr(sup(a, 3) + sq("2"), "12"), fr(a ** 3 + sq("2"), "12"), k + sq("2"))};
+      }
+      if(u < .8){
+        /* h = 2k ⇒ a = 3h / √6 = k√6, V = k³√3 */
+        const k = rnd(1, 3), h = 2 * k;
+        return {labels: {a: "", h}, step: 1, data: `биіктігі ${h_} = ${h}`, ans: ans(k ** 3, "√3"), wrong: [ans(3 * k ** 3, "√3"), ans(k ** 3), ans(2 * k ** 3, "√3")],
+          work: eq(a_, fr("3" + h_, sq("6")), kr(k, "6")) + "; " + eq(VV, fr(sup("(" + kr(k, "6") + ")", 3) + sq("2"), "12"), kr(k ** 3, "3"))};
+      }
+      const k = rnd(1, 4);
+      return {labels: {a: (k === 1 ? "" : k) + "√6", h: "?"}, step: 1, q: "Тетраэдрдің биіктігін табыңыз.", data: `${a_} = ${kr(k, "6")}`, ans: ans(2 * k), wrong: [ans(3 * k), ans(k), ans(6 * k)],
+        work: eq(h_, fr(a_ + sq("6"), "3"), fr(kr(k, "6") + DOT + sq("6"), "3"), fr(6 * k, "3"), 2 * k)};
+    }
+  },
+  {
     id: "cone", lvl: 3, parent: "pyr", name: "Конус", kind: "cone", cardStep: 1,
     f: eq(VV, THIRD + PI + sup(v("R"), 2) + v("h")),
     why: "Конус — табаны дөңгелек пирамида: " + THIRD + DOT + v("S") + DOT + v("h") + ", мұнда " + eq(v("S"), PI + sup(v("R"), 2)) + ".",
@@ -232,6 +376,28 @@ const VOL_F = [
     gen(){
       const R = rnd(2, 6), h = 3 * rnd(1, 4), k = R*R*h/3;
       return {labels: {R, h}, step: 1, data: `${v("R")} = ${R}, ${v("h")} = ${h}`, ans: ans(k, "π"), wrong: [ans(R*R*h, "π"), ans(R*h/3, "π"), ans(2*k, "π")], work: eq(VV, THIRD + "·" + PI + "·" + sup(R, 2) + "·" + h, k + PI)};
+    }
+  },
+  {
+    id: "frpyr", lvl: 3, parent: "pyr", name: "Қиық пирамида", sub: "табандары S, s", kind: "frpyr", cardStep: 1,
+    f: eq(VV, THIRD + h_ + "(" + S + " + " + sq(S + s_) + " + " + s_ + ")"),
+    why: "Қиық пирамида = толық пирамида − үстіндегі кіші пирамида. Кіші пирамида үлкенге ұқсас, сондықтан оның биіктігі " + x_ + " табылады.",
+    steps: [
+      {t: "Қиық пирамиданың төменгі табанының ауданы — " + S + ", жоғарғысы — " + s_ + ", биіктігі — " + h_ + ".", m: ""},
+      {t: "Оны толық пирамидаға дейін толықтырамыз: үстіне биіктігі " + x_ + " кіші пирамида қосылады. Үлкенінен кішісін аламыз.", m: eq(VV, THIRD + S + "(" + h_ + " + " + x_ + ") − " + THIRD + s_ + x_), th: "vadd"},
+      {t: "Кіші пирамида үлкенге ұқсас: биіктіктері k есе, табандарының аудандары k² есе кіші.", m: eq(fr(x_, h_ + " + " + x_), "k", fr(sq(s_), sq(S))), th: "sim2"},
+      {t: "Пропорциядан " + eq(x_ + "(" + sq(S) + " − " + sq(s_) + ")", h_ + sq(s_)) + ". Екі жағын да (" + sq(S) + " + " + sq(s_) + ")-ке көбейтеміз:", m: eq(x_ + "(" + S + " − " + s_ + ")", h_ + "(" + sq(S + s_) + " + " + s_ + ")"), th: "alg"},
+      {t: "Көлемге қоямыз: " + eq(VV, THIRD + "(" + S + h_ + " + " + x_ + "(" + S + " − " + s_ + "))") + ".", m: eq(VV, THIRD + h_ + "(" + S + " + " + sq(S + s_) + " + " + s_ + ")"), th: "sub"}
+    ],
+    ex: {q: "Қиық пирамиданың табандарының аудандары 16 және 4, биіктігі 3. Көлемі қанша?", a: eq(VV, THIRD + "·3·(16 + " + sq("64") + " + 4)", "16 + 8 + 4", "28")},
+    wrongs: [THIRD + h_ + "(" + S + " + " + s_ + ")", HALF + h_ + "(" + S + " + " + s_ + ")", h_ + "(" + S + " + " + sq(S + s_) + " + " + s_ + ")", THIRD + h_ + "(" + S + " − " + s_ + ")"],
+    gen(){
+      /* A² + AB + B² үшке бөлінбесе, h — үштің еселігі */
+      const A = rnd(3, 8), B = rnd(1, A - 1), T = A * A + A * B + B * B, h = T % 3 ? 3 * rnd(1, 3) : rnd(2, 6), V = h * T / 3, S2 = A * A, s2 = B * B;
+      const wrong = [ans(h * T), iw(h * (S2 + s2) / 3), iw(h * (S2 + s2) / 2), iw(h * S2 / 3)];
+      const work = eq(VV, THIRD + "·" + h + "·(" + S2 + " + " + sq(S2 * s2) + " + " + s2 + ")", THIRD + "·" + h + "·" + T, V);
+      if(Math.random() < .5) return {labels: {S: S2, s: s2, h}, step: 1, data: `${S} = ${S2}, ${s_} = ${s2}, ${h_} = ${h}`, ans: ans(V), wrong, work};
+      return {labels: {a: A, b: B, h, S: "", s: ""}, step: 1, data: `табандары — қабырғалары ${A} және ${B} шаршылар, ${h_} = ${h}`, ans: ans(V), wrong, work: eq(S, SQ(A), S2) + ", " + eq(s_, SQ(B), s2) + "; " + work};
     }
   },
   {
@@ -256,6 +422,80 @@ const VOL_F = [
       }
       return {labels: {R}, step: 1, data: `${v("R")} = ${R}`, ans: ans(k, "π"), wrong: [ans(4*R*R, "π"), ans(R**3, "π"), ans(2 * R**3 / 3, "π")], work: eq(VV, fr("4", "3") + "·" + PI + "·" + sup(R, 3), k + PI)};
     }
+  },
+  {
+    id: "frust", lvl: 4, parent: "frpyr", name: "Қиық конус", kind: "frust", cardStep: 1,
+    f: eq(VV, THIRD + PI + h_ + "(" + SQ(R_) + " + " + R_ + r_ + " + " + SQ(r_) + ")"),
+    why: "Қиық конус — табандары дөңгелек қиық пирамида: " + eq(S, PI + SQ(R_)) + ", " + eq(s_, PI + SQ(r_)) + ", " + eq(sq(S + s_), PI + R_ + r_) + ".",
+    steps: [
+      {t: "Қиық конустың табандарының радиустары — " + R_ + " және " + r_ + ", биіктігі — " + h_ + ".", m: ""},
+      {t: "Оның ішіне қиық пирамида саламыз. Табанының қабырғалары көбейген сайын ол қиық конусқа жуықтайды, сондықтан формуласы да сол.", m: eq(VV, THIRD + h_ + "(" + S + " + " + sq(S + s_) + " + " + s_ + ")"), th: "lim"},
+      {t: "Табандары — дөңгелектер.", m: eq(S, PI + SQ(R_)) + ", " + eq(s_, PI + SQ(r_)) + ", " + eq(sq(S + s_), PI + R_ + r_), th: "circa"},
+      {t: "Қиық пирамиданың формуласына қойып, " + PI + "-ді жақшаның алдына шығарамыз.", m: eq(VV, THIRD + PI + h_ + "(" + SQ(R_) + " + " + R_ + r_ + " + " + SQ(r_) + ")"), th: "sub"}
+    ],
+    ex: {q: R_ + " = 4, " + r_ + " = 2, " + h_ + " = 3. Көлемі қанша?", a: eq(VV, THIRD + PI + "·3·(16 + 8 + 4)", "28π")},
+    wrongs: [THIRD + PI + h_ + "(" + SQ(R_) + " + " + SQ(r_) + ")", PI + h_ + "(" + SQ(R_) + " + " + R_ + r_ + " + " + SQ(r_) + ")", THIRD + PI + h_ + sup("(" + R_ + " + " + r_ + ")", 2)],
+    gen(){
+      const R = rnd(3, 7), r = rnd(1, R - 1), T = R * R + R * r + r * r, h = T % 3 ? 3 * rnd(1, 3) : rnd(2, 7), k = h * T / 3;
+      const wrong = [ans(h * T, "π"), iw(h * (R * R + r * r) / 3, "π"), iw(h * (R + r) ** 2 / 3, "π")];
+      const work = eq(VV, THIRD + PI + "·" + h + "·(" + R * R + " + " + R * r + " + " + r * r + ")", k + PI);
+      if(Math.random() < .3) return {labels: {R: "", r: "", h}, step: 1, data: `табандарының диаметрлері ${2 * R} және ${2 * r}, ${h_} = ${h}`, ans: ans(k, "π"), wrong, work: eq(R_, R) + ", " + eq(r_, r) + "; " + work};
+      return {labels: {R, r, h}, step: 1, data: `${R_} = ${R}, ${r_} = ${r}, ${h_} = ${h}`, ans: ans(k, "π"), wrong, work};
+    }
+  },
+  {
+    id: "segv", lvl: 5, parent: "sphere", name: "Шар сегменті", sub: "және секторы", kind: "segv", cardStep: 1,
+    f: eq(VV, PI + SQ(h_) + "(" + R_ + " − " + fr(h_, "3") + ")"), f2: "сектор: " + eq(VV, fr("2", "3") + PI + SQ(R_) + h_),
+    why: "Шардың шығарылуындағыдай (Архимед): сегмент = цилиндрдің " + h_ + " қабаты − қиық конус. Сектор = сегмент + конус.",
+    steps: [
+      {t: "Жазықтық шардан биіктігі " + h_ + " бөлік кесіп алады — шар сегменті.", m: ""},
+      {t: "Шардың көлемін шығарғандағыдай: жарты шардың әр қимасы цилиндр мен конустың қималарының айырмасына тең.", m: eq(PI + "(" + SQ(R_) + " − " + SQ(z_) + ")", PI + SQ(R_) + " − " + PI + SQ(z_)), th: "cav"},
+      {t: "Сегментке цилиндрдің жоғарғы " + h_ + " қабаты сәйкес келеді, одан радиустары " + R_ + " және " + R_ + " − " + h_ + " қиық конус алынады.", m: eq(VV, PI + SQ(R_) + h_ + " − " + THIRD + PI + h_ + "(" + SQ(R_) + " + " + R_ + "(" + R_ + " − " + h_ + ") + " + sup("(" + R_ + " − " + h_ + ")", 2) + ")"), th: "sub"},
+      {t: "Жақшаларды ашып, ықшамдаймыз.", m: eq(VV, PI + SQ(R_) + h_ + " − " + PI + h_ + "(" + SQ(R_) + " − " + R_ + h_ + " + " + fr(SQ(h_), "3") + ")", PI + SQ(h_) + "(" + R_ + " − " + fr(h_, "3") + ")"), th: "alg"},
+      {t: "Шар секторы = сегмент + төбесі шардың центрінде жатқан конус. Қосып, ықшамдасақ:", m: eq(sb("V", "сек"), fr("2", "3") + PI + SQ(R_) + h_), th: "vadd"}
+    ],
+    ex: {q: "Радиусы 5 шардан биіктігі 3 сегмент кесілген. Көлемі қанша?", a: eq(VV, PI + "·9·(5 − 1)", "36π")},
+    wrongs: [PI + SQ(h_) + "(" + R_ + " − " + h_ + ")", PI + h_ + "(" + R_ + " − " + fr(h_, "3") + ")", PI + SQ(h_) + "(" + R_ + " + " + fr(h_, "3") + ")", fr("4", "3") + PI + sup(h_, 3)],
+    gen(){
+      if(Math.random() < .3){
+        /* сектор: 3 | R болса жауап бүтін */
+        const R = pick([3, 6]), h = rnd(1, R - 1), k = 2 * R * R * h / 3;
+        return {labels: {R, h, sec: 1}, step: 1, q: "Шар секторының көлемін табыңыз.", data: `${R_} = ${R}, ${h_} = ${h}`, ans: ans(k, "π"), wrong: [iw(h * h * (3 * R - h) / 3, "π"), ans(2 * R * R * h, "π"), ans(4 * R * R * h / 3, "π")],
+          work: eq(VV, fr("2", "3") + PI + "·" + SQ(R) + "·" + h, k + PI)};
+      }
+      /* h — үштің еселігі, сонда h²(R − h/3) бүтін */
+      const h = pick([3, 3, 6]), R = h === 3 ? rnd(3, 8) : rnd(5, 9), k = h * h * (3 * R - h) / 3;
+      return {labels: {R, h}, step: 1, data: `${R_} = ${R}, ${h_} = ${h}`, ans: ans(k, "π"), wrong: [ans(h * h * R, "π"), ans(h * h * (3 * R + h) / 3, "π"), ans(2 * R * R * h / 3, "π")],
+        work: eq(VV, PI + DOT + SQ(h) + DOT + "(" + R + " − " + fr(h, "3") + ")", PI + DOT + h * h + DOT + (R - h / 3), k + PI)};
+    }
+  },
+  {
+    id: "ssec", lvl: 5, parent: "sphere", name: "Шардың қимасы", kind: "ssec", cardStep: 3,
+    f: eq(SQ(r_), SQ(R_) + " − " + SQ(d_)), f2: eq(sb("S", "қима"), PI + "(" + SQ(R_) + " − " + SQ(d_) + ")"),
+    why: "Шардың центрінен қимаға түсірілген перпендикуляр қиманың центріне түседі. Сонда " + R_ + ", " + d_ + ", " + r_ + " — тікбұрышты үшбұрыштың қабырғалары.",
+    steps: [
+      {t: "Шарды жазықтықпен қиғанда қима — дөңгелек. Оның радиусы — " + r_ + ".", m: ""},
+      {t: "Шардың центрінен жазықтыққа перпендикуляр түсіреміз: ол қиманың центріне түседі. Оның ұзындығы — " + d_ + ".", m: ""},
+      {t: "Центрді қиманың шеңберіндегі нүктемен қосамыз: бұл — шардың радиусы " + R_ + ". Тікбұрышты үшбұрыш шықты, " + R_ + " — гипотенузасы.", m: ""},
+      {t: "Пифагор теоремасы:", m: eq(SQ(r_), SQ(R_) + " − " + SQ(d_)), th: "pyth"},
+      {t: "Қиманың ауданы — дөңгелектің ауданы.", m: eq(sb("S", "қима"), PI + SQ(r_), PI + "(" + SQ(R_) + " − " + SQ(d_) + ")"), th: "circa"}
+    ],
+    ex: {q: "Шардың радиусы 5. Центрден 3 қашықтықта жүргізілген қиманың ауданы қанша?", a: eq(SQ(r_), "25 − 9", "16") + "; " + eq(sb("S", "қима"), "16π")},
+    wrongs: [eq(SQ(r_), SQ(R_) + " + " + SQ(d_)), eq(r_, R_ + " − " + d_), eq(SQ(r_), SQ(d_) + " − " + SQ(R_)), eq(r_, fr(R_ + " + " + d_, "2"))],
+    gen(){
+      const [R, d, r] = pick([[5, 3, 4], [5, 4, 3], [10, 6, 8], [10, 8, 6], [13, 5, 12], [13, 12, 5], [15, 9, 12], [17, 8, 15], [17, 15, 8], [25, 7, 24]]), u = Math.random();
+      if(u < .3) return {labels: {R, d, r: "?"}, step: 1, q: "Қиманың радиусын табыңыз.", data: `${R_} = ${R}, ${d_} = ${d}`, ans: ans(r), wrong: [ans(R - d), ans(R + d), iw((R + d) / 2)],
+        work: eq(r_, sq(SQ(R) + " − " + SQ(d)), sq(R * R - d * d), r)};
+      if(u < .55){
+        const R2 = rnd(3, 9), d2 = rnd(1, R2 - 1), k = R2 * R2 - d2 * d2;
+        return {labels: {R: R2, d: d2, r: ""}, step: 1, q: "Қиманың ауданын табыңыз.", data: `${R_} = ${R2}, ${d_} = ${d2}`, ans: ans(k, "π"), wrong: [ans(R2 * R2 + d2 * d2, "π"), ans((R2 - d2) ** 2, "π"), ans(k)],
+          work: eq(sb("S", "қима"), PI + "(" + SQ(R2) + " − " + SQ(d2) + ")", k + PI)};
+      }
+      if(u < .8) return {labels: {R: "?", d, r}, step: 1, q: "Шардың радиусын табыңыз.", data: `қиманың радиусы ${r_} = ${r}, ${d_} = ${d}`, ans: ans(R), wrong: [ans(r + d), ans(r), ans(2 * r)],
+        work: eq(R_, sq(SQ(r) + " + " + SQ(d)), sq(R * R), R)};
+      return {labels: {R, d: "?", r}, step: 1, q: "Шардың центрінен қиманың жазықтығына дейінгі қашықтықты табыңыз.", data: `${R_} = ${R}, қиманың радиусы ${r_} = ${r}`, ans: ans(d), wrong: [ans(R - r), ans(R + r), ans(r)],
+        work: eq(d_, sq(SQ(R) + " − " + SQ(r)), sq(R * R - r * r), d)};
+    }
   }
 ];
 
@@ -264,6 +504,6 @@ TOPICS.push({id: "vol", name: "Көлем", icon: ICON, eyebrow: "Стереом
    lead: n => `${n} формула бір түбірден — параллелепипедтен шығады. Жаттамаймыз — шығарып аламыз, сосын аралықпен еске түсіреміз.`,
    ask: "Көлемінің формуласы қандай?", qPick: "Суреттегі берілгендермен көлемді қай формула табады?", qFind: "Көлемін табыңыз.",
    root: "box", rootBtn: "Параллелепипедтен бастау",
-   ABL: {box: "Параллелепипедтен", cube: "Кубтан", prism: "Призмадан", pyr: "Пирамидадан", cone: "Конустан"},
-   LVL: ["Түбір", "Параллелепипедтен шығады", "Куб пен призмадан", "Пирамидадан шығады", "Конус пен цилиндрден"]});
+   ABL: {box: "Параллелепипедтен", cube: "Кубтан", prism: "Призмадан", pyr: "Пирамидадан", cone: "Конустан", frpyr: "Қиық пирамидадан", sphere: "Шардан"},
+   LVL: ["Түбір", "Параллелепипедтен шығады", "Куб пен призмадан", "Пирамидадан шығады", "Конус пен қиық пирамидадан", "Шардан шығады"]});
 }

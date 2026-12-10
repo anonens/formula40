@@ -24,12 +24,14 @@ const text = h => String(h).replace(/<sub>.*?<\/sub>/g, "").replace(/<sup>.*?<\/
 const nums = h => (text(h).match(/\d+(?:\.\d+)?/g) || []).map(Number);
 /* таңбасымен: «−3» → −3 (тек U+2212 минус) */
 const snums = h => (text(h).replace(/−\s?(?=\d)/g, "-").match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-const UNITS = ["", "π", "√3", "°"];
+const UNITS = ["", "π", "√3", "√2", "°"];
 
 /* жауапты формуламен бөлек есептеу: [k, бірлік] */
 const D2R = Math.PI / 180;
 /* сан бүтін болмаса — k√3 түрінде */
 const K3 = x => Math.abs(x - Math.round(x)) < 1e-9 ? [Math.round(x), ""] : [x / Math.sqrt(3), "√3"];
+/* бүтін, k√2 немесе k√3 */
+const KU = x => { for (const [u, f] of [["", 1], ["√2", Math.SQRT2], ["√3", Math.sqrt(3)]]) { const k = x / f; if (Math.abs(k - Math.round(k)) < 1e-9) return [Math.round(k), u]; } return [x, "?"]; };
 const SIN = {30: [1 / 4, ""], 150: [1 / 4, ""], 90: [1 / 2, ""], 60: [1 / 4, "√3"]};
 /* кеңістік: теңдеулерді мәтіннен оқу (text() кейін). Деректер «, » арқылы бөлінген */
 const NUM = s => s.replace(/−/g, "-");
@@ -184,7 +186,22 @@ const CHECKS = {
   cyl: (n, d) => { const R = /диаметр/.test(d) ? n[0] / 2 : n[0]; return [R * R * n[1], "π"]; },
   pyr: (n, d) => /шаршы/.test(d) ? [n[0] * n[0] * n[1] / 3, ""] : [n[0] * n[1] / 3, ""],
   cone: (n) => [n[0] * n[0] * n[1] / 3, "π"],
-  sphere: (n, d) => { const R = /диаметр/.test(d) ? n[0] / 2 : n[0]; return [4 * R ** 3 / 3, "π"]; }
+  sphere: (n, d) => { const R = /диаметр/.test(d) ? n[0] / 2 : n[0]; return [4 * R ** 3 / 3, "π"]; },
+  /* a — «6», «3√2» немесе «√6»; биіктігі берілсе a = h·√6 / 2 */
+  tetv: (n, d, q) => {
+    const rt = d.match(/(\d*)√(\d+)/), a = rt ? (+rt[1] || 1) * Math.sqrt(+rt[2]) : /биіктігі/.test(d) ? n[0] * Math.sqrt(6) / 2 : n[0];
+    return KU(/биіктігін/.test(q) ? a * Math.sqrt(6) / 3 : a ** 3 * Math.SQRT2 / 12);
+  },
+  frpyr: (n, d) => { const [S, s] = /шаршы/.test(d) ? [n[0] ** 2, n[1] ** 2] : [n[0], n[1]]; return [n[2] * (S + Math.sqrt(S * s) + s) / 3, ""]; },
+  frust: (n, d) => { const [R, r] = /диаметр/.test(d) ? [n[0] / 2, n[1] / 2] : [n[0], n[1]]; return [n[2] * (R * R + R * r + r * r) / 3, "π"]; },
+  segv: (n, d, q) => { const [R, h] = n; return [/сектор/.test(q) ? 2 * R * R * h / 3 : h * h * (R - h / 3), "π"]; },
+  ssec: (n, d, q) => {
+    const g = k => { const m = d.match(new RegExp(k + " = (\\d+)")); return m ? +m[1] : NaN; }, R = g("R"), dd = g("d"), r = g("r");
+    if(/ауданын/.test(q)) return [R * R - dd * dd, "π"];
+    if(/Қиманың радиусын/.test(q)) return [Math.sqrt(R * R - dd * dd), ""];
+    if(/Шардың радиусын/.test(q)) return [Math.hypot(r, dd), ""];
+    return [Math.sqrt(R * R - r * r), ""];
+  }
 };
 
 const FIELDS = ["id", "name", "icon", "eyebrow", "sym", "F", "lead", "ask", "qPick", "qFind", "root", "rootBtn", "ABL", "LVL"];

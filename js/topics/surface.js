@@ -16,64 +16,6 @@ const NW = {3: "үшбұрышты", 4: "төртбұрышты", 6: "алтыб
 const TRI = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [9, 12, 15], [8, 15, 17]];
 const Q_B = "Бүйір бетінің ауданын табыңыз.", Q_T = "Толық бетінің ауданын табыңыз.";
 
-/* ---------- сурет көмекшілері ---------- */
-const f2 = x => +x.toFixed(2);
-const add = (p, q, s = 1) => [p[0] + q[0] * s, p[1] + q[1] * s];
-/* эллипстегі нүкте: табанның «t» градустағы төбесі (y төмен қарай — алдыңғы жақ) */
-const E = (C, rx, ry, t) => [C[0] + rx * Math.cos(t * D2R), C[1] + ry * Math.sin(t * D2R)];
-const ell = (C, rx, ry, cls, o) => `<ellipse cx="${f2(C[0])}" cy="${f2(C[1])}" rx="${f2(rx)}" ry="${f2(ry)}" class="${cls}"${attrs(o)}/>`;
-/* эллипстің алдыңғы (front) не артқы жартысы */
-const halfE = (C, rx, ry, front, cls, o) => path(`M${f2(C[0] - rx)} ${f2(C[1])} A${f2(rx)} ${f2(ry)} 0 0 ${front ? 0 : 1} ${f2(C[0] + rx)} ${f2(C[1])}`, cls, o);
-/* табанның қабырғасы көрінетін бе: ортасы эллипстің алдыңғы жартысында (sin > 0) */
-const midT = (angs, i) => (angs[i] + angs[(i + 1) % angs.length] + (i === angs.length - 1 ? 360 : 0)) / 2;
-const visE = angs => angs.map((_, i) => Math.sin(midT(angs, i) * D2R) > 1e-6);
-/* ең алдыңғы қабырға — белгі соның астына */
-const frontI = angs => angs.reduce((b, _, i) => Math.sin(midT(angs, i) * D2R) > Math.sin(midT(angs, b) * D2R) ? i : b, 0);
-const ANGS = {3: [30, 150, 270], 4: [60, 150, 240, 330], 6: [0, 60, 120, 180, 240, 300]};
-/* пирамидада үшбұрыштың артқы төбесі апофеманың дәл артында тұрмасын — табанды сәл бұрамыз */
-const angP = n => n === 3 ? [50, 170, 290] : ANGS[n];
-/* жақтың класы: жол немесе (i) => [класс, атрибуттар] */
-const faceOf = (fc, i) => typeof fc === "function" ? fc(i) : [fc];
-/* тік призма: табаны эллипске іштей сызылған көпбұрыш (angs — төбелерінің бұрыштары) */
-function prismN(angs, C, rx, ry, H, fc = "sh"){
-  const n = angs.length, B = angs.map(t => E(C, rx, ry, t)), T = B.map(p => [p[0], p[1] - H]), vis = visE(angs);
-  let g = "";
-  for(let i = 0; i < n; i++){ if(!vis[i]) g += seg(B[i], B[(i + 1) % n], "dash"); if(!vis[i] && !vis[(i - 1 + n) % n]) g += seg(B[i], T[i], "dash"); }
-  for(let i = 0; i < n; i++) if(vis[i]){ const [cl, o] = faceOf(fc, i); g += poly([B[i], B[(i + 1) % n], T[(i + 1) % n], T[i]], cl, o); }
-  return {g: g + poly(T, "hl"), B, T};
-}
-/* пирамида: табаны эллипске іштей сызылған көпбұрыш, төбесі Tp */
-function pyrN(angs, C, rx, ry, Tp, fc = "sh"){
-  const n = angs.length, B = angs.map(t => E(C, rx, ry, t)), vis = visE(angs);
-  let g = "";
-  for(let i = 0; i < n; i++){ if(!vis[i]) g += seg(B[i], B[(i + 1) % n], "dash"); if(!vis[i] && !vis[(i - 1 + n) % n]) g += seg(B[i], Tp, "dash"); }
-  for(let i = 0; i < n; i++) if(vis[i]){ const [cl, o] = faceOf(fc, i); g += poly([B[i], B[(i + 1) % n], Tp], cl, o); }
-  return {g, B};
-}
-/* қиық пирамида: төменгі табан (C, rx, ry), үстіңгі — k есе кіші, H жоғары */
-function frustN(angs, C, rx, ry, k, H, fc = "sh"){
-  const n = angs.length, Ct = [C[0], C[1] - H], B = angs.map(t => E(C, rx, ry, t)), T = angs.map(t => E(Ct, rx * k, ry * k, t)), vis = visE(angs);
-  let g = "";
-  for(let i = 0; i < n; i++){ if(!vis[i]) g += seg(B[i], B[(i + 1) % n], "dash"); if(!vis[i] && !vis[(i - 1 + n) % n]) g += seg(B[i], T[i], "dash"); }
-  for(let i = 0; i < n; i++) if(vis[i]){ const [cl, o] = faceOf(fc, i); g += poly([B[i], B[(i + 1) % n], T[(i + 1) % n], T[i]], cl, o); }
-  return {g: g + poly(T, "hl"), B, T, Ct};
-}
-/* цилиндрдің бүйір беті (көрінетін бөлігі) */
-const cylBody = (cx, t, b, rx, ry, cls = "sh", o) => path(`M${cx - rx} ${t} L${cx - rx} ${b} A${rx} ${ry} 0 0 0 ${cx + rx} ${b} L${cx + rx} ${t} A${rx} ${ry} 0 0 1 ${cx - rx} ${t} Z`, cls, o);
-/* конустың бүйір беті */
-const coneBody = (cx, by, rx, ry, Tp, cls = "sh", o) => path(`M${cx - rx} ${by} L${f2(Tp[0])} ${f2(Tp[1])} L${cx + rx} ${by} A${rx} ${ry} 0 0 1 ${cx - rx} ${by} Z`, cls, o);
-/* қиық конустың бүйір беті: төменгі (cx, yb, R, ry) және үстіңгі (yt, r, ryt) */
-const frBody = (cx, yb, R, ry, yt, r, ryt, cls = "sh", o) => path(`M${cx - R} ${yb} L${cx - r} ${yt} A${r} ${ryt} 0 0 0 ${cx + r} ${yt} L${cx + R} ${yb} A${R} ${ry} 0 0 1 ${cx - R} ${yb} Z`, cls, o);
-/* «2πR» сияқты белгі: сан мен π тік, әріп курсив */
-const tpL = (x, y, s, o) => labH(x, y, UP("2π") + s, o);
-/* ойдағы параллелепипед: алдыңғы жағы A (сол-төменгі), ені w, биіктігі h, тереңдігі k */
-function boxG(A, w, h, k, cls = {}){
-  const B = [A[0] + w, A[1]], C = [A[0] + w, A[1] - h], D = [A[0], A[1] - h], p = q => add(q, k);
-  let g = seg(A, p(A), "dash") + seg(p(A), p(B), "dash") + seg(p(A), p(D), "dash");
-  g += poly([A, B, C, D], cls.f || "sh", cls.fo) + poly([D, C, p(C), p(D)], cls.t || "hl", cls.to) + poly([B, p(B), p(C), C], cls.r || "sh", cls.ro);
-  return {g, A, B, C, D, p};
-}
-
 Object.assign(FIG, {
   /* призма: жазбасы — бір тіктөртбұрыш (P × h), 4-қадамда екі табаны қосылады */
   lprism(Lb){
