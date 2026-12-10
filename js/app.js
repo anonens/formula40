@@ -18,10 +18,15 @@ const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.g
 const KEY = "f40-progress-v1";
 /* ST: cards — жаттаудағы формулалар; qz — тест нәтижелері ("area", аралас тест — "area-mix");
    pre — алдын ала сынақ (1 — тапты, 0 — қателесті, −1 — өткізіп жіберді); ak — Ақ парақтың соңғы нәтижесі */
-let ST = {v: 1, cards: {}, qz: {}, pre: {}, ak: {}};
+let ST = {v: 1, cards: {}, qz: {}, pre: {}, ak: {}, streak: null};
 try{ const raw = localStorage.getItem(KEY); if(raw){ const o = JSON.parse(raw); if(o && o.cards) ST = Object.assign(ST, o); } }catch(e){}
 /* ескі сақталымда жаңа өрістер жоқ — бос нысанмен толтырамыз (форматы сол күйі, v: 1) */
 for(const k of ["cards", "qz", "pre", "ak"]) if(!ST[k] || typeof ST[k] !== "object") ST[k] = {};
+/* «От» (streak) — кейін қосылған өріс: ескі сақталымда жоқ, бұзылған мәндерін де бастапқы күйге келтіреміз */
+{
+  const s = ST.streak && typeof ST.streak === "object" ? ST.streak : {}, num = (x, d) => Number.isFinite(x) ? x : d, arr = x => Array.isArray(x) ? x.filter(Number.isFinite) : [];
+  ST.streak = {n: num(s.n, 0), last: num(s.last, -1), best: num(s.best, 0), fz: num(s.fz, 0), days: arr(s.days), fzd: arr(s.fzd), d: num(s.d, -1), c: num(s.c, 0), q: num(s.q, 0)};
+}
 /* бұрынғы нұсқада тест нәтижесі бір ғана еді (аудан) */
 if(ST.quiz){ if(!ST.qz.area && (ST.quiz.runs || ST.quiz.best)) ST.qz.area = ST.quiz; delete ST.quiz; }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(ST)); }catch(e){} }
@@ -49,6 +54,78 @@ function rate(id, r, firstTry){
   save();
 }
 function dayWord(n){ return n <= 0 ? "бүгін" : n === 1 ? "ертең" : n + " күннен кейін"; }
+
+/* =====================================================================
+   «ОТ» — күн сайынғы серия (streak).
+   ST.streak = {n, last, best, fz, days, fzd, d, c, q}:
+     n — қатарынан белсенді күндер саны, last — соңғы белсенді күн (today() нөмірі), best — ең ұзын серия;
+     fz — мұздату (бір өткізілген күнді кешіреді): 7 күн сайын +1, ең көбі 2; days — белсенді күндер, fzd — мұздатылған күндер;
+     d, c, q — бүгінгі есеп: d күні қайталанған карталар (c) мен тест сұрақтары (q).
+   Күн «белсенді»: кемі 1 карта қайталау, не тестте 5 сұрақ, не Ақ парақ. Жылдамдыққа қысым жоқ (low-stakes).
+   ===================================================================== */
+const STK_Q = 5, STK_FZ = 2;
+function stkDay(){ const s = ST.streak, t = today(); if(s.d !== t){ s.d = t; s.c = 0; s.q = 0; } return s; }
+const stkDone = () => ST.streak.last === today();
+/* қазір көрсетілетін серия: бүгін не кеше белсенді болса — сақталады; бір күн өткізілсе, мұздату бар болса — сақталады */
+function stkCur(){ const s = ST.streak, t = today(); return s.last >= t - 1 || (s.last === t - 2 && s.fz > 0) ? s.n : 0; }
+function activity(kind){
+  const s = stkDay();
+  if(kind === "card") s.c++; else if(kind === "quiz") s.q++;
+  if(!stkDone() && (kind === "ak" || s.c >= 1 || s.q >= STK_Q)) closeDay();
+  save(); paintStreak();
+}
+/* бүгінгі от жанды */
+function closeDay(){
+  const s = ST.streak, t = today();
+  let froze = false;
+  if(s.last === t - 1) s.n++;
+  else if(s.last === t - 2 && s.fz > 0){ s.fz--; s.n++; s.fzd.push(t - 1); froze = true; }
+  else s.n = 1;
+  s.last = t; s.best = Math.max(s.best, s.n);
+  const gift = s.n % 7 === 0 && s.fz < STK_FZ;
+  if(gift) s.fz++;
+  s.days = s.days.concat(t).filter(d => d > t - 28); s.fzd = s.fzd.filter(d => d > t - 28);
+  coach("happy");
+  toast(froze ? `Кеше өткізіп алдың — мұздату сақтап қалды. Серия: ${s.n} күн` : gift ? `${s.n} күн қатарынан! +1 мұздату` : s.n === 1 ? "От жанды! Ертең де келсең, серия басталады" : `От жанды · ${s.n} күн қатарынан`);
+  const b = $("#stk"); if(b){ b.classList.remove("pop"); b.getBoundingClientRect(); b.classList.add("pop"); }
+}
+const ICON_FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.2c.3 2.6 1.9 4.3 3.4 6 1.5 1.7 2.9 3.4 2.9 6.2a6.9 6.9 0 0 1-13.8 0c0-2.6 1.2-4.6 3-6.1.1 1.6.8 2.9 2 3.6-.2-3.5.6-6.6 2.5-9.7z"/></svg>`;
+const ICON_SNOW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>`;
+const WDAYS = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"];
+/* today() — 1970-01-01-ден (бейсенбі) бергі күн: дүйсенбі — 0 */
+const wday = d => ((d + 3) % 7 + 7) % 7;
+function paintStreak(){
+  const b = $("#stk"); if(!b) return;
+  const n = stkCur(), on = stkDone();
+  b.classList.toggle("on", on);
+  $("b", b).textContent = n;
+  b.setAttribute("aria-label", `Күн сайынғы от: ${n} күн қатарынан. ${on ? "Бүгін жанды." : "Бүгін әлі жанбады."}`);
+  if(!$("#stkpop").hidden) paintStkPop();
+}
+function paintStkPop(){
+  const s = stkDay(), t = today(), n = stkCur(), on = stkDone(), w0 = t - wday(t), days = new Set(s.days), fzd = new Set(s.fzd);
+  const week = WDAYS.map((w, i) => {
+    const d = w0 + i, c = days.has(d) ? "y" : fzd.has(d) ? "f" : d > t ? "x" : d === t ? "t" : "";
+    const lbl = c === "y" ? "оқыдың" : c === "f" ? "мұздатылды" : c === "x" ? "алда" : d === t ? "бүгін, әлі жанбады" : "өткізілді";
+    return `<li class="${c}${d === t ? " now" : ""}"><small>${w}</small><i title="${lbl}">${c === "y" ? ICON_FLAME : c === "f" ? ICON_SNOW : ""}</i><span class="sr">${w}: ${lbl}</span></li>`;
+  }).join("");
+  const goal = on ? "Бүгінгі от жанды. Ертең тағы кездесейік!"
+    : `От жағу үшін бүгін бір карта қайтала немесе тестте ${STK_Q} сұраққа жауап бер${s.q ? ` (қазір ${s.q} / ${STK_Q})` : ""}. Ақ парақ та есептеледі.`;
+  $("#stkpop").innerHTML = `<div class="sth"><span class="fl${on ? " on" : ""}" aria-hidden="true">${ICON_FLAME}</span>
+      <div><h2 id="stk-h">${n ? `${n} күн қатарынан` : "От әлі жанбады"}</h2><span>${s.best ? `Ең ұзын серия: ${s.best} күн` : "Күн сайын аздап оқысаң, от жанып тұрады"}</span></div></div>
+    <ul class="week" aria-label="Осы апта">${week}</ul>
+    <p>${goal}</p>
+    <p class="fz"><span class="fzi" aria-hidden="true">${ICON_SNOW}</span><span>Мұздату: <b>${s.fz}</b> / ${STK_FZ}. Бір күн өткізіп алсаң, серия үзілмейді. 7 күн қатарынан оқысаң, тағы біреу беріледі.</span></p>`;
+}
+function toggleStk(open){
+  const pop = $("#stkpop"), b = $("#stk");
+  open = open ?? pop.hidden;
+  if(open) paintStkPop();
+  pop.hidden = !open;
+  b.setAttribute("aria-expanded", String(open));
+}
+$("#stk").addEventListener("click", e => { e.stopPropagation(); toggleStk(); });
+document.addEventListener("click", e => { if(!$("#stkpop").hidden && !e.target.closest("#stkpop")) toggleStk(false); });
 
 /* =====================================================================
    ЖАЛПЫ: хабар, қорытынды, бөлімдер
@@ -598,6 +675,7 @@ function onRate(r){
   if(!PR || !PR.shown) return;
   const id = PR.queue.shift(), first = !PR.failed.has(id);
   rate(id, r, first);
+  activity("card");
   if(r === 0){ PR.failed.add(id); PR.queue.push(id); }
   else PR.done++;
   if(!PR.queue.length) coach("happy");
@@ -717,6 +795,7 @@ function akFinish(){
   for(const id of AK.miss) if(ST.cards[id]) ST.cards[id].due = today();
   ST.ak[T.id] = {d: today(), n: AK.ids.length - AK.miss.length, of: AK.ids.length};
   save(); PR = null; paintSummary();
+  activity("ak");
   AK.phase = "done";
   coach(AK.miss.length ? "think" : "happy");
   renderPractice();
@@ -833,6 +912,7 @@ function answerQ(i){
   if(ok) QZ.score++;
   else if(!QZ.wrongIds.includes(it.id)) QZ.wrongIds.push(it.id);
   coach(ok ? "happy" : "think");
+  activity("quiz");
   const last = QZ.i === QZ.items.length - 1;
   $("#q-fb").innerHTML = `<div class="fb ${ok ? "ok" : "bad"}"><b><span class="fb-m" aria-hidden="true"></span>${ok ? "Дұрыс" : "Қате"}</b>
     <div class="work">${m(it.work, "wrap")}</div><div class="why">${it.why}</div></div>
@@ -875,6 +955,7 @@ function finishQuiz(){
    ===================================================================== */
 addEventListener("keydown", e => {
   if(e.target.closest && e.target.closest("input,textarea")) return;
+  if(e.key === "Escape" && !$("#stkpop").hidden){ toggleStk(false); $("#stk").focus(); return; }
   if(!$("#sheet").hidden){
     if(e.key === "Escape"){ closeSheet(); return; }
     if(e.key === "ArrowRight" && SH.id){ const f = BY[SH.id]; if(SH.step < f.steps.length){ SH.step++; paintStep(); } return; }
@@ -925,6 +1006,7 @@ addEventListener("hashchange", fromHash);
   if(mt) tp = mt[1];
   if(mf && TOPIC_OF[mf[1]]) tp = TOPIC_OF[mf[1]].id;
   VIEW = vw;
+  paintStreak();
   setTopic(tp, true);
   setView(vw);
   scrollTo(0, 0);

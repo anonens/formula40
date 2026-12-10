@@ -536,3 +536,38 @@ svg.fig{display:block;overflow:visible}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* ---------- «От»: күн сайынғы серия (js/app.js → paintStreak) ---------- */
+.stk{display:inline-flex;align-items:center;gap:3px;border:0;border-radius:999px;padding:6px 11px 6px 8px;background:var(--fill);color:var(--muted);
+  font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;transition:transform .15s var(--spring),background .25s,color .25s}
+.stk svg{width:19px;height:19px;flex:none}
+.stk svg path,.stkpop .fl svg path{fill:currentColor;fill-opacity:.28;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.stk.on,.stkpop .fl.on{background:var(--orange-fill);color:var(--orange)}
+.stk.on svg path,.stkpop .fl.on svg path{fill-opacity:1}
+.stk:active{transform:scale(.94)}
+.stk:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+.stk.pop svg{animation:flame .8s var(--spring)}
+@keyframes flame{0%{transform:scale(.5)}55%{transform:scale(1.3)}100%{transform:none}}
+@media (max-width:600px){ .stk{padding:6px 9px 6px 7px;font-size:14px} .stk svg{width:17px;height:17px} }
+.stkpop{position:fixed;z-index:30;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc((100vw - 1120px) / 2 + 12px));
+  width:min(340px,calc(100vw - 24px));padding:16px 16px 12px;box-shadow:var(--shadow-lg),var(--shadow);transform-origin:top right;animation:pop .35s var(--spring)}
+.stkpop .sth{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.stkpop .fl{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+.stkpop .fl svg{width:28px;height:28px}
+.stkpop h2{margin:0;font-size:19px;letter-spacing:-.015em;line-height:1.2}
+.stkpop .sth span{font-size:13.5px;color:var(--muted)}
+.stkpop p{margin:0 0 10px;font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.stkpop .fz{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.stkpop .fz b{color:var(--indigo)}
+.stkpop .fzi{width:22px;height:22px;border-radius:7px;flex:none;display:grid;place-items:center;background:var(--indigo-fill);color:var(--indigo)}
+.stkpop .fzi svg{width:14px;height:14px}
+.week{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 12px;padding:0;text-align:center}
+.week small{display:block;margin-bottom:5px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.week .now small{color:var(--orange)}
+.week i{width:32px;height:32px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+.week i svg{width:17px;height:17px}
+.week .y i{background:var(--orange);color:var(--card)}
+.week .y i svg path{fill:currentColor}
+.week .f i{background:var(--indigo-fill);color:var(--indigo)}
+.week .t i{background:none;box-shadow:inset 0 0 0 2px var(--orange)}
+.week .x i{background:none;box-shadow:inset 0 0 0 1.5px var(--sep)}

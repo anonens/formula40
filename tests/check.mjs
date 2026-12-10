@@ -154,6 +154,11 @@ const CHECKS = {
     if (/перпендикуляр/.test(q)) return [-a.c.reduce((t, x, i) => i === j ? t : t + x * b.c[i], 0) / a.c[j], ""];
     const i = A.findIndex((x, t) => t !== j && x && Number.isFinite(B[t])); return [B[i] / A[i] * A[j], ""];
   },
+  /* S_пр = S·cos φ; S — сан, тең қабырғалы үшбұрыш не шаршы; φ — соңғы сан */
+  proj: (n, d, q) => {
+    const c = Math.cos(RAD(n[n.length - 1])), S0 = /үшбұрыш/.test(d) ? n[0] ** 2 * Math.sqrt(3) / 4 : /шаршы/.test(d) ? n[0] ** 2 : n[0];
+    return KU(/Фигураның ауданын/.test(q) ? S0 / c : S0 * c);
+  },
   lpang: (n, d) => { const P = pieces(d), L = canon3(P[0]), E = peq(P[1]); return [Math.round(Math.asin(Math.abs(dot(L.e, E.c)) / Math.hypot(...L.e) / Math.hypot(...E.c)) / D2R), "°"]; },
   // АУДАН
   rect: (n) => [n[0] * n[1], ""],
@@ -177,6 +182,10 @@ const CHECKS = {
     const u = {60: "(2π − 3√3)", 90: "(π − 2)", 120: "(4π − 3√3)"}[al];
     return [Sv / UVAL(u), u];
   },
+  brahm: (n) => { const p = (n[0] + n[1] + n[2] + n[3]) / 2; return [Math.sqrt((p - n[0]) * (p - n[1]) * (p - n[2]) * (p - n[3])), ""]; },
+  /* S = p·r: ромб (p = 2a), трапеция (p = a + b), төртбұрыш (a + c = b + d ⇒ p = a + c), периметр; не r = S / p */
+  polyr: (n, d, q) => /радиусын/.test(q) ? [2 * n[0] / n[1], ""] : /ромб/.test(d) ? [2 * n[0] * n[1], ""] : /трапеция/.test(d) ? [(n[0] + n[1]) * n[2], ""]
+    : /үш қабырғасы/.test(d) ? [(n[0] + n[2]) * n[3], ""] : [n[0] / 2 * n[1], ""],
   hexa: (n, d, q) => {
     if (/қабырғасын/.test(q)) return [Math.sqrt(2 * n[0] / 3), ""];
     const a = /диагонал/.test(d) ? n[0] / 2 : n[0];
