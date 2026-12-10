@@ -73,6 +73,8 @@ function param3(ps){
 const pnt = s => /\(([^)]*)\)/.exec(s)[1].split("; ").map(x => /^[−-]?\d+$/.test(x) ? +NUM(x) : x);
 const deg = c => Math.round(Math.acos(c) / D2R);
 
+/* дұрыс n-бұрыш: мәтіндегі сөзден */
+const NG = d => /үшбұрышты/.test(d) ? 3 : /төртбұрышты/.test(d) ? 4 : 6;
 const CHECKS = {
   // БҰРЫШТАР
   adj: (n, d) => /:/.test(d) ? [180 * n[1] / (n[0] + n[1]), "°"] : /−/.test(d) ? [(180 + n[0]) / 2, "°"] : [180 - n[0], "°"],
@@ -159,6 +161,22 @@ const CHECKS = {
   equi: (n) => [n[0] * n[0] / 4, "√3"],
   sine: (n) => [n[0] * n[1] * SIN[n[2]][0], SIN[n[2]][1]],
   inr: (n) => [n[0] / 2 * n[1], ""],
+  // БЕТ АУДАНЫ (n-бұрыш: үшбұрышты / төртбұрышты / алтыбұрышты)
+  lprism: (n, d, q) => {
+    const tot = /Толық/.test(q);
+    if (/дұрыс/.test(d)) return [NG(d) * n[0] * n[1] + (tot ? 2 * n[0] ** 2 : 0), ""];
+    if (/катет/.test(d)) return [(n[0] + n[1] + Math.hypot(n[0], n[1])) * n[2] + (tot ? n[0] * n[1] : 0), ""];
+    return [n[0] * n[1], ""];
+  },
+  lpyr: (n, d, q) => { const a = n[0], l = /биіктігі/.test(d) ? Math.hypot(n[1], a / 2) : n[1]; return [NG(d) * a * l / 2 + (/Толық/.test(q) ? a * a : 0), ""]; },
+  boxs: (n, d, q) => /қырын/.test(q) ? [Math.sqrt(n[0] / 6), ""] : /куб/.test(d) ? [6 * n[0] ** 2, ""] : [2 * (n[0] * n[1] + n[1] * n[2] + n[0] * n[2]), ""],
+  cyls: (n, d, q) => { const [R, h] = /осьтік/.test(d) ? [n[0] / 2, n[0]] : [/диаметр/.test(d) ? n[0] / 2 : n[0], n[1]]; return [/Толық/.test(q) ? 2 * R * (R + h) : 2 * R * h, "π"]; },
+  cones: (n, d, q) => { const [R, l] = /осьтік/.test(d) ? [n[0] / 2, n[0]] : /биіктігі/.test(d) ? [n[0], Math.hypot(n[0], n[1])] : [n[0], n[1]]; return [/Толық/.test(q) ? R * (R + l) : R * l, "π"]; },
+  tets: (n, d, q) => /қырын/.test(q) ? [Math.sqrt(n[0]), ""] : /бір жағы/.test(d) ? [4 * n[0], "√3"] : [n[0] ** 2, "√3"],
+  frps: (n, d) => { const [a, b] = n, l = /биіктігі/.test(d) ? Math.hypot(n[2], (a - b) / 2) : n[2]; return [NG(d) * (a + b) * l / 2, ""]; },
+  bdiag: (n, d) => /кубтың қыры/.test(d) ? [n[0], "√3"] : /кубтың диагоналі/.test(d) ? [n[0], ""] : /^d/.test(d.trim()) ? [Math.sqrt(n[0] ** 2 - n[1] ** 2 - n[2] ** 2), ""] : [Math.hypot(n[0], n[1], n[2]), ""],
+  sphs: (n, d, q) => /радиусын/.test(q) ? [Math.sqrt(n[0] / 4), ""] : /сегмент/.test(d) ? [2 * n[0] * n[1], "π"] : /үлкен дөңгелегі/.test(d) ? [4 * n[0], "π"] : [4 * (/диаметр/.test(d) ? n[0] / 2 : n[0]) ** 2, "π"],
+  frs: (n, d, q) => { const [R, r] = n, l = /биіктігі/.test(d) ? Math.hypot(n[2], R - r) : n[2]; return [/Толық/.test(q) ? R * R + r * r + (R + r) * l : (R + r) * l, "π"]; },
   // КӨЛЕМ
   box: (n) => [n[0] * n[1] * n[2], ""],
   cube: (n, d, q) => /есе/.test(q) ? [nums(q)[0] ** 3, ""] : [n[0] ** 3, ""],

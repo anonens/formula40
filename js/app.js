@@ -157,7 +157,17 @@ function renderTree(){
     const f = BY[b.dataset.id];
     $(".figslot", b).replaceWith(stillFig(f.kind, f.cardLb || {}, f.cardStep));
   }
+  fitTree();
   drawLinks();
+}
+/* ағаштың әр деңгейі бір қатарға сыюы керек (әйтпесе сызықтар карталардың астынан өтеді):
+   карталар біркелкі кішірейеді, тым тар болса — сызықсыз торға ауысамыз */
+function fitTree(){
+  const t = $("#tree"), rows = $$(".lvlrow", t);
+  if(!rows.length) return;
+  const n = Math.max(...rows.map(r => r.children.length)), w = Math.min(236, Math.floor((t.clientWidth - (n - 1) * 16) / n));
+  t.style.setProperty("--cw", w + "px");
+  t.classList.toggle("compact", w < 186);
 }
 function drawLinks(){
   const t = $("#tree"), svg = $(".links", t);
@@ -178,7 +188,7 @@ function drawLinks(){
 }
 $("#tree").addEventListener("click", e => { const b = e.target.closest(".fcard"); if(b) openSheet(b.dataset.id); });
 let rzT = 0;
-addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(VIEW === "tree") drawLinks(); }, 80); });
+addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(VIEW === "tree"){ fitTree(); drawLinks(); } }, 80); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(VIEW === "tree") drawLinks(); });
 
 /* =====================================================================

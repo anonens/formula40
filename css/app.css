@@ -221,7 +221,13 @@ main{max-width:1120px;margin:0 auto;padding:6px 20px 60px}
   .badge{top:14px;right:15px}
 }
 @media (min-width:701px){
+  .fcard{width:var(--cw,236px)}
   .fcard .from{display:none}
+  /* деңгей бір қатарға сыймаса (app.js → fitTree): сызықсыз үш бағаналы тор */
+  .tree.compact .links{display:none}
+  .tree.compact .lvlrow{gap:12px}
+  .tree.compact .fcard{width:calc((100% - 24px) / 3)}
+  .tree.compact .fcard .from{display:block}
   .lvl h3{text-align:center;margin:0 0 12px}
   .lvl h3 span{position:relative;z-index:1;display:inline-block;padding:3px 12px;border-radius:999px;background:var(--bg)}
 }
