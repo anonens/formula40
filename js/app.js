@@ -318,6 +318,7 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(
    ФОРМУЛА ПАРАҒЫ (шығарылуы, мысал, байланыс)
    ===================================================================== */
 let SH = {id: null, step: 1, last: null, why: {}};
+let SH_T = 0;   /* парақты жасыратын таймер (closeSheet) */
 function openSheet(id, fromHash){
   const f = BY[id]; if(!f) return;
   SH = {id, step: 1, last: SH.id ? SH.last : document.activeElement, why: {}};
@@ -337,7 +338,7 @@ function openSheet(id, fromHash){
       ${optsHTML(popts, "Болжам")}
       <button class="linkbtn" type="button" id="pre-skip">Білмеймін — бірден көрсет</button>
     </section>` : ""}
-    <div class="fbig" id="sh-f"${pre ? " hidden" : ""}>${m(f.f)}${f.f2 ? `<span class="alt">${m(f.f2)}</span>` : ""}</div>
+    <div class="fbig" id="sh-f"${pre ? " hidden" : ""}>${m(f.f)}${f.f2 ? `<span class="alt">${m(f.f2, "wrap")}</span>` : ""}</div>
     <section class="card derive" aria-label="Шығарылуы">
       <div id="sh-fig">${figSVG(f.kind, {})}</div>
       <p class="stxt" id="sh-txt" aria-live="polite"></p>
@@ -366,7 +367,7 @@ function openSheet(id, fromHash){
       <span class="go" aria-hidden="true">↗</span>
     </a>
     <div class="sfoot"><button class="btn block" type="button" id="sh-add"></button></div>`;
-  sheet.hidden = false; scrim.hidden = false;
+  clearTimeout(SH_T); sheet.hidden = false; scrim.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add("on"); scrim.classList.add("on"); }));
   document.body.style.overflow = "hidden";
   sheet.scrollTop = 0;
@@ -532,7 +533,8 @@ function closeSheet(){
   if(sheet.hidden) return;
   sheet.classList.remove("on"); scrim.classList.remove("on");
   document.body.style.overflow = "";
-  setTimeout(() => { sheet.hidden = true; scrim.hidden = true; sheet.style.transform = ""; }, 420);
+  /* жабылу анимациясынан кейін жасырамыз; осы кезде жаңа парақ ашылса — openSheet таймерді тоқтатады */
+  clearTimeout(SH_T); SH_T = setTimeout(() => { sheet.hidden = true; scrim.hidden = true; sheet.style.transform = ""; }, 420);
   if(location.hash) history.replaceState(null, "", location.pathname + location.search);
   if(SH.last && document.contains(SH.last)) SH.last.focus({preventScroll: true});
   SH.id = null;
@@ -666,7 +668,7 @@ function showAnswer(){
   if(!PR || PR.shown || !PR.queue.length) return;
   PR.shown = true;
   const f = BY[PR.queue[0]];
-  $("#p-rev").innerHTML = `<span class="big">${m(f.f)}</span>${f.f2 ? `<span class="alt">${m(f.f2)}</span>` : ""}<span class="why">${f.why}</span>`;
+  $("#p-rev").innerHTML = `<span class="big">${m(f.f)}</span>${f.f2 ? `<span class="alt">${m(f.f2, "wrap")}</span>` : ""}<span class="why">${f.why}</span>`;
   fitTo($("#p-rev .big .m"), $("#p-rev").clientWidth - 28);
   $("#p-rate").hidden = false;
   $("#p-rate .r2").focus({preventScroll: true});

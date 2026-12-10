@@ -114,13 +114,18 @@ function pangG(f, Lb = {}, play){
   const E1 = add2(S, d1, 150 * z), E2 = add2(S, d2, 126 * z), P1 = add2(S, d1, 96 * z), P2 = add2(S, d2, 84 * z), N1e = add2(P1, m1, 50 * z), N2e = add2(P2, m2, 50 * z), C2 = add2(P1, m2, 50 * z);
   const o2 = play ? {} : {"data-v": "2"}, o3 = play ? {} : {"data-v": "3"};
   let g = poly([S, E1, add2(E1, k), add2(S, k)], "sh") + poly([S, E2, add2(E2, k), add2(S, k)], "sh3");
-  g += seg(S, E1, "ln w") + seg(S, E2, "ln i w") + angMark(S, E1, E2, 26, "o", L(Lb, "ph", "φ"), null, 39);
+  /* φ белгісі: жазықтықтардың тереңдікке кететін қырларын (S → S + k) қимайтын орында */
+  const Sk = add2(S, k), cxA = {segs: [[S, E1], [S, E2], [S, Sk], [Sk, add2(E1, k)], [Sk, add2(E2, k)], [E1, add2(E1, k)], [E2, add2(E2, k)]], boxes: []};
+  g += seg(S, E1, "ln w") + seg(S, E2, "ln i w") + angMark(S, E1, E2, 26, "o", L(Lb, "ph", "φ"), null, angSpot(S, E1, E2, L(Lb, "ph", "φ"), cxA, 26, 39));
   g += `<g${attrs(o2)}>${ra(P1, m1, d1, null, 8)}${ra(P2, m2, d2, null, 8)}${arrow(P1, N1e, "vec")}${arrow(P2, N2e, "vec3")}</g>`;
   g += vlb(add2(N1e, [7, 12]), "n_1", {a: "start", v: o2["data-v"]}) + vlb(add2(N2e, [-12, 2]), "n_2", {v: o2["data-v"]});
   /* 3: n₂-нің көшірмесі n₁-дің басына жылжиды — нормальдардың арасындағы бұрыш та φ */
   const sh = [+(P1[0] - P2[0]).toFixed(2), +(P1[1] - P2[1]).toFixed(2)];
   g += play ? arrow(P1, C2, "vec3") : `<g data-v="3" data-tf="1:translate(0px,0px)|3:translate(${sh[0]}px,${sh[1]}px)">${arrow(P2, N2e, "vec3")}</g>`;
-  g += angMark(P1, N1e, C2, 19, "o", "φ", o3, 31);
+  /* екінші φ (нормальдардың арасында): бірінші φ-ден, нормальдардан және жазықтықтың қырларынан аулақ */
+  const sp1 = angSpot(S, E1, E2, L(Lb, "ph", "φ"), cxA, 26, 39);
+  const cxN = {segs: cxA.segs.concat([[P1, N1e], [P1, C2], [P2, N2e]]), boxes: [[sp1[0] - 8, sp1[1] - 9, sp1[0] + 8, sp1[1] + 9], [N1e[0] + 5, N1e[1] - 6, N1e[0] + 30, N1e[1] + 16]]};
+  g += angMark(P1, N1e, C2, 19, "o", "φ", o3, angSpot(P1, N1e, C2, "φ", cxN, 19, 31));
   return g;
 }
 /* ортогональ проекция: β — көлденең жазықтық, α — онымен l сызығы бойымен φ бұрыш жасайды.
@@ -155,17 +160,19 @@ function projG(f, Lb = {}, play){
   /* 3–4: тікбұрышты үшбұрыш: b-ның проекциясы — b·cos φ */
   const E = on(x0, 0), F = on(x0, RB), Fp = pr(x0, RB);
   g += `<g${attrs(o("3-4"))}>${seg(E, F, "ln o w")}${seg(E, Fp, "ln i w")}${f < 88 ? ra(Fp, [0, -1], unit2(Fp, E), null, 7) : ""}</g>`;
-  g += seg(sc(X0 - 14, 0, 0), sc(X1 + 12, 0, 0), "ln w") + (f > 0 ? angMark(sc(X0, 0, 0), pr(X0, 10), on(X0, 10), 24, "o", L(Lb, "ph", "φ"), null, 38) : "");
+  const H0 = sc(X0, 0, 0), cxP = {segs: [[sc(X0 - 14, 0, 0), sc(X1 + 12, 0, 0)], [H0, sc(X0, DP, 0)], [H0, on(X0, W2)]], boxes: []};
+  g += seg(sc(X0 - 14, 0, 0), sc(X1 + 12, 0, 0), "ln w") + (f > 0 ? angMark(H0, pr(X0, 10), on(X0, 10), 24, "o", L(Lb, "ph", "φ"), null, angSpot(H0, pr(X0, 10), on(X0, 10), "φ", cxP, 24, 38)) : "");
   /* белгілер */
   const nb2 = (p, d) => add2(p, d);
   if(!play){
-    g += labAt(cent(ON(TR)), L(Lb, "S", "S"), {v: "1-1"}) + labAt(nb2(cent(PR(TR)), [6, 2]), L(Lb, "Sp", "S_пр"), {v: "1-1", sm: true});
+    g += labAt(cent(ON(TR)), L(Lb, "S", "S"), {v: "1-1"}) + labAt(nb2(pr(...TR[2]), [10, 13]), L(Lb, "Sp", "S_пр"), {v: "1-1", sm: true});
     g += labAt(nb2(sc((x0 + x1) / 2, 0, 0), [0, -11]), "a", {v: "2-4"}) + labAt(nb2(on(x0, RB / 2), [11, 0]), "b", {v: "2-4"});
-    g += labH(+(Fp[0] - 8).toFixed(1), +(Fp[1] - 8).toFixed(1), "b" + UP(" cos ") + "φ", {a: "end", v: "3-4"});
+    g += labH(+Fp[0].toFixed(1), +(Fp[1] + 17).toFixed(1), "b" + UP(" cos ") + "φ", {v: "3-4"});
     g += labAt(cent(ON(RC)), "S", {v: "4-4"}) + labAt(nb2(cent(PR(RC)), [8, 4]), "S_пр", {v: "4-4", sm: true});
-  } else g += labAt(nb2(sc((x0 + x1) / 2, 0, 0), [0, -11]), "4", {sm: true}) + labAt(nb2(on(x0, RB / 2), [11, 0]), "5", {sm: true});
+  } else g += labAt(nb2(pr((x0 + x1) / 2, RB), [0, 12]), "4", {sm: true}) + labAt(nb2(on(x1, RB / 2), [12, 0]), "5", {sm: true});
+  /* α — жоғарғы оң бұрышының сыртында */
   const Ta = on(X1, W2), Tb = sc(X1, DP, 0);
-  return g + lab(+(Ta[0] + 8).toFixed(1), +(Ta[1] + 12).toFixed(1), "α", {a: "start", sm: true}) + lab(+(Tb[0] - 10).toFixed(1), +(Tb[1] - 8).toFixed(1), "β", {a: "end", sm: true});
+  return g + lab(+(Ta[0] + 7).toFixed(1), +(Ta[1] + 4).toFixed(1), "α", {a: "start", sm: true}) + lab(+(Tb[0] - 10).toFixed(1), +(Tb[1] - 8).toFixed(1), "β", {a: "end", sm: true});
 }
 /* түзу мен жазықтық: f — түзу мен проекциясының арасындағы бұрыш. Hs — көлденең бірлік, Vs — тік бірлік (экранда) */
 function lpG(f, Lb = {}, play){
@@ -173,9 +180,15 @@ function lpG(f, Lb = {}, play){
   const T = add2(add2(O, Hs, r * Math.cos(f * D2R)), Vs, r * Math.sin(f * D2R)), Tp = add2(O, Hs, r * Math.cos(f * D2R)), u = unit2(O, T), uo = unit2(O, Hs), N = [O[0], O[1] - 92];
   const o2 = play ? {} : {"data-v": "2"}, o3 = play ? {} : {"data-v": "3"};
   let g = poly(Fp, "sh") + seg(add2(O, u, -28), O, "dash");
-  if(f < 89.5) g += seg(T, Tp, "dash") + ra(Tp, [0, -1], [-uo[0], -uo[1]], null, 7) + seg(O, add2(Tp, uo, 22), "ln o") + angMark(O, Tp, T, 30, "o", L(Lb, "ph", "φ"), null, 44);
-  g += `<g${attrs(o2)}>${f < 89.5 ? angMark(O, N, T, 22, "i", "ψ", null, 34) : ""}${arrow(O, N, "vec")}</g>` + vlb([O[0] - 10, N[1] + 18], "n", {v: o2["data-v"]});
-  g += seg(O, add2(O, u, f < 89.5 ? len2(O, T) : 96), "ln w") + `<g${attrs(o3)}>${arrow(add2(O, u, 46), add2(O, u, 92), "vec3")}</g>` + vlb(add2(add2(O, u, 72), [9, 8]), "a", {a: "start", v: o3["data-v"]});
+  /* бұрыштардың белгілері: сызықтар мен жазықтықтың қырларын қимайтын орында */
+  /* a векторының белгісі: түзудің сол жағында; түзу тік болса (нормальға жақын) — жебенің ұшының жанында */
+  const aP = f < 60 ? add2(add2(add2(O, u, 72), [u[1], -u[0]], 15), [0, 6]) : add2(add2(O, u, 92), [-14, -8]);
+  const Oe = add2(Tp, uo, 22), cxL = {segs: [[O, T], [T, Tp], [O, Oe], [O, N], [add2(O, u, -28), O]].concat(Fp.map((q, i) => [q, Fp[(i + 1) % 4]])), boxes: [[O[0] + 5, O[1] + 4, O[0] + 18, O[1] + 18], [aP[0] - 8, aP[1] - 26, aP[0] + 8, aP[1] + 4]]};
+  const spF = angSpot(O, Tp, T, L(Lb, "ph", "φ"), cxL, 30, 44);
+  cxL.boxes.push([spF[0] - 8, spF[1] - 9, spF[0] + 8, spF[1] + 9]);
+  if(f < 89.5) g += seg(T, Tp, "dash") + ra(Tp, [0, -1], [-uo[0], -uo[1]], null, 7) + seg(O, Oe, "ln o") + angMark(O, Tp, T, 30, "o", L(Lb, "ph", "φ"), null, spF);
+  g += `<g${attrs(o2)}>${f < 89.5 ? angMark(O, N, T, 22, "i", "ψ", null, angSpot(O, N, T, "ψ", cxL, 22, 34)) : ""}${arrow(O, N, "vec")}</g>` + vlb([O[0] - 10, N[1] + 18], "n", {v: o2["data-v"]});
+  g += seg(O, add2(O, u, f < 89.5 ? len2(O, T) : 96), "ln w") + `<g${attrs(o3)}>${arrow(add2(O, u, 46), add2(O, u, 92), "vec3")}</g>` + vlb(aP, "a", {v: o3["data-v"]});
   return g + dotAt(O) + labH(O[0] + 7, O[1] + 17, "O", {a: "start"});
 }
 /* түзудің бойымен жүретін нүкте: M = M₀ + t·a (t — бүтін немесе жарты) */
@@ -190,6 +203,8 @@ function linPlay(t){
 /* белгінің биіктігі (мәтіннің түбі): жазықтықтардың көлденең шеттерін (E) қимайтын бірінші орын, болмаса — біріншісі */
 const freeY = (E, ys) => +(ys.find(y => !E.some(e => e > y - 14 && e < y + 3)) ?? ys[0]).toFixed(1);
 const alongY = (M, P) => [.5, .35, .65, .25, .75].map(t => M[1] + (P[1] - M[1]) * t + 5);
+/* M мен P-нің арасынан, ортасына ең жақын, көлденең шеттерді қимайтын биіктік (1 px қадаммен) */
+const freeYs = (E, a, b) => { const m = (a + b) / 2 + 5; for(let d = 0; d <= Math.abs(b - a) / 2; d++) for(const y of [m - d, m + d]) if(!E.some(e => e > y - 14 && e < y + 3)) return +y.toFixed(1); return +m.toFixed(1); };
 /* нүкте жазықтықтан жоғары не төмен: sd — таңбалы қашықтық (бірлікпен) */
 function pdPlay(sd){
   const Fp = flo([20, 136], 196, [62, -46]), E = [Fp[0][1], Fp[3][1]], P = [150, 112], M = [150, 112 - 22 * sd];
@@ -201,9 +216,11 @@ function pdPlay(sd){
 function ppdPlay(gap){
   const up = flo([30, 118], 170, [70, -36]), lo = up.map(p => [p[0], p[1] + 16 * gap]), M = [140, 102], P = [140, 102 + 16 * gap];
   let g = gap < 0 ? poly(lo, "sh3") + poly(up, "sh") : poly(up, "sh") + poly(lo, "sh3");
-  if(gap) g += seg(M, P, "ln o w") + dotAt(M) + dotAt(P) + lab(M[0] + 8, freeY([82, 118, 82 + 16 * gap, 118 + 16 * gap], alongY(M, P)), "d", {a: "start"});
-  /* белгілер жазықтықтың ішінде, оң жақта; беттессе — біреу */
-  return g + (gap ? labH(200, 106, "D" + SB("1", false)) + labH(200, 106 + 16 * gap, "D" + SB("2", false)) : labH(206, 106, "D" + SB("1") + " = D" + SB("2", false)));
+  if(gap) g += seg(M, P, "ln o w") + dotAt(M) + dotAt(P) + lab(M[0] + 8, freeYs([82, 118, 82 + 16 * gap, 118 + 16 * gap], M[1], P[1]), "d", {a: "start"});
+  /* белгілер жазықтықтардың сыртында: жоғарғысының — артқы қырының үстінде, төменгісінің — алдыңғы қырының астында
+     (жазықтықтар бір-бірін жауып тұрса да көрінеді); беттессе — біреу */
+  const [T0, B0] = gap >= 0 ? [up, lo] : [lo, up], [sT, sB] = gap >= 0 ? ["1", "2"] : ["2", "1"];
+  return g + (gap ? labH(220, +(T0[3][1] - 6).toFixed(1), "D" + SB(sT, false)) + labH(120, +(B0[0][1] + 16).toFixed(1), "D" + SB(sB, false)) : labH(220, 76, "D" + SB("1") + " = D" + SB("2", false)));
 }
 /* екі түзу K нүктесінде: a мен b векторларының арасындағы бұрыш θ, түзулердің бұрышы — min(θ, 180° − θ) */
 function langPlay(th){
@@ -214,7 +231,8 @@ function langPlay(th){
     g += angMark(K, W, add2(K, u2, 10), 24, "o", "φ", null, 37);
   }
   g += arrow(K, add2(K, u1, 58), "vec3") + arrow(K, add2(K, u2, 58), "vec2") + vlb([K[0] + 50, K[1] + 20], "a");
-  return g + vlb(add2(add2(K, u2, 66), [6, 4]), "b") + dotAt(K);
+  const nb = [Math.sin(th * D2R), Math.cos(th * D2R)], Pb = add2(add2(K, u2, 64), nb, 14);
+  return g + vlb([Pb[0], Pb[1] + 6], "b") + dotAt(K);
 }
 
 /* ---------- суреттер ---------- */
@@ -235,7 +253,7 @@ Object.assign(FIG, {
     const sh = [+(P0[0] - A0[0]).toFixed(2), +(P0[1] - A0[1]).toFixed(2)], la = add2(mid2(A0, A1), pp, -13);
     let g = seg(L0, L1, "ln w");
     /* 2: M₀M — түзудің жанынан, параллель */
-    g += `<g data-v="2">${arrow(Q0, Q1, "vec")}${dotAt(M)}</g>` + vlbH(add2(add2(mid2(Q0, Q1), pp, 12), [0, 5]), "M" + SB("0") + "M", 24, {v: "2"}) + cl([M[0] + 8, M[1] + 14], "M", {a: "start", v: "2"});
+    g += `<g data-v="2">${arrow(Q0, Q1, "vec")}${dotAt(M)}</g>` + vlbH(add2(add2(mid2(Q0, Q1), pp, 17), [-8, 5]), "M" + SB("0") + "M", 24, {v: "2"}) + cl([M[0] + 8, M[1] + 14], "M", {a: "start", v: "2"});
     /* 3: a векторы түзудің бойына көшеді де, үш рет қайталанады: M₀M = 3a */
     g += `<g data-v="3">${arrow(T1, T2, "vec3")}${arrow(T2, M, "vec3")}</g>` + cl(add2(add2(mid2(T1, T2), pp, -16), [6, 6]), "t = 3", {v: "3"});
     g += `<g data-tf="1:translate(0px,0px)|3:translate(${sh[0]}px,${sh[1]}px)">${arrow(A0, A1, "vec3")}${vlb([la[0] - 4, la[1] + 6], L(Lb, "a", "a"), {a: "start"})}</g>`;
@@ -252,7 +270,7 @@ Object.assign(FIG, {
     return g + (Lb.M ? cl([M[0] + 8, M[1] + 5], Lb.M, {a: "start"}) : labH(M[0] + 8, M[1] + 5, `M(x${SB(0)}; y${SB(0)}; z${SB(0)})`, {a: "start"}));
   },
   icpt(Lb){
-    const [a, b, c] = L(Lb, "abc", [3, 4, 3]), F = fitAx([[a, 0, 0], [0, b, 0], [0, 0, c]]), X = F.Q(a, 0, 0), Y = F.Q(0, b, 0), Z = F.Q(0, 0, c), l = L(Lb, "l", ["a", "b", "c"]);
+    const [a, b, c] = L(Lb, "abc", [3, 4, 3]), F = fitAx([[a, 0, 0], [0, b, 0], [0, 0, c]], [40, 30, 268, 184]), X = F.Q(a, 0, 0), Y = F.Q(0, b, 0), Z = F.Q(0, 0, c), l = L(Lb, "l", ["a", "b", "c"]);
     let g = F.ax + poly([X, Y, Z], "sh", {"data-v": "2", style: "stroke:none"});
     g += segD(X, Y, "ln w", {"data-v": "2"}) + segD(Y, Z, "ln w", {"data-v": "2"}) + segD(Z, X, "ln w", {"data-v": "2"});
     g += dotO(X) + dotO(Y) + dotO(Z);
@@ -261,18 +279,19 @@ Object.assign(FIG, {
   },
   pang(Lb){ return pangG(55, Lb); },
   lang(Lb){
-    const Fp = flo([14, 186], 186, [80, -62]), A0 = [40, 174], A1 = [262, 136], u1 = unit2(A0, A1), K = [150, A0[1] + (150 - A0[0]) * (A1[1] - A0[1]) / (A1[0] - A0[0])];
+    const Fp = flo([14, 186], 196, [80, -62]), A0 = [40, 174], A1 = [262, 136], u1 = unit2(A0, A1), K = [150, A0[1] + (150 - A0[0]) * (A1[1] - A0[1]) / (A1[0] - A0[0])];
     const d2 = unit2([0, 0], [.45, -.89]), B0 = add2(K, d2, -26), B1 = add2(K, d2, 100), Bm = add2(K, d2, 63);
     let g = poly(Fp, "shl") + seg(A0, A1, "ln w") + arrow(add2(A0, u1, 18), add2(A0, u1, 66), "vec3") + vlb([78, 157], "a");
-    g += angMark(K, A1, B1, 24, "o", L(Lb, "ph", "φ"), {"data-v": "3"}, 37) + angMark(K, A1, B0, 17, "i", "", {"data-v": "4"}) + labH(198, 178, "180° − φ", {v: "4"});
+    const cxG = {segs: [[A0, A1], [B0, B1]].concat(Fp.map((q, i) => [q, Fp[(i + 1) % 4]])), boxes: []};
+    g += angMark(K, A1, B1, 24, "o", L(Lb, "ph", "φ"), {"data-v": "3"}, angSpot(K, A1, B1, L(Lb, "ph", "φ"), cxG, 24, 37)) + angMark(K, A1, B0, 17, "i", "", {"data-v": "4"}) + labH(188, 180, "180°\u2009−\u2009φ", {v: "4"});
     /* 1 → 2: екінші түзу өзіне параллель жылжып, біріншісін қияды */
     g += `<g data-tf="1:translate(-50px,-52px)|2:translate(0px,0px)">${seg(B0, B1, "ln w")}${arrow(add2(K, d2, 40), add2(K, d2, 86), "vec2")}${vlb([Bm[0] + 11, Bm[1] + 8], "b", {a: "start"})}</g>`;
     return g + dotAt(K, {"data-v": "2"});
   },
   ppd(Lb){
     const lo = flo([22, 188], 180, [76, -48]), up = lo.map(p => [p[0], p[1] - 88]), M = [150, 78], P = [150, 166];
-    let g = poly(lo, "sh3") + poly(up, "sh") + arrow([70, 172], [70, 122], "vec2") + vlb([79, 142], "n", {a: "start"});
-    g += labH(230, 82, "D" + SB("1", false)) + labH(230, 170, "D" + SB("2", false));
+    let g = poly(lo, "sh3") + poly(up, "sh") + arrow([70, 172], [70, 122], "vec2") + vlb([77, 137], "n", {a: "start"});
+    g += labH(212, 84, "D" + SB("1", false)) + labH(212, 172, "D" + SB("2", false));
     /* 4: M-ді жазықтықтың бойымен жылжытамыз — d өзгермейді */
     g += `<g data-tf="1:translate(0px,0px)|4:translate(40px,-12px)"><g data-v="3">${seg(M, P, "ln o w")}${ra(P, [0, -1], [1, 0], null, 8)}${dotAt(P)}${lab(P[0] + 8, 128, L(Lb, "d", "d"), {a: "start"})}</g>`;
     return g + dotAt(M, {"data-v": "2"}) + labH(M[0] - 8, M[1] + 5, "M", {a: "end", v: "2"}) + "</g>";
@@ -283,11 +302,11 @@ Object.assign(FIG, {
     /* 1: кез келген екі жазықтық */
     g += `<g data-v="1-1">${poly(tilt, "sh3")}${arrow([150, 64], [126, 20], "vec3")}${vlb([116, 38], "n_2", {a: "end"})}</g>`;
     /* 2: параллель — нормальдары коллинеар; 3: беттеседі */
-    g += `<g data-v="2-3" data-tf="1:translate(0px,0px)|3:translate(0px,86px)">${poly(up, "sh3")}${arrow([168, 84], [168, 36], "vec3")}${vlb([177, 58], "n_2", {a: "start"})}</g>`;
+    g += `<g data-v="2-3" data-tf="1:translate(0px,0px)|3:translate(0px,86px)">${poly(up, "sh3")}${arrow([168, 84], [168, 36], "vec3")}${vlb([177, 46], "n_2", {a: "start"})}</g>`;
     /* 4: перпендикуляр — қабырға, нормальдары перпендикуляр */
     const W0 = [154, 182], W1 = [220, 142];
-    g += `<g data-v="4">${poly([W0, W1, [W1[0], W1[1] - 94], [W0[0], W0[1] - 94]], "sh3")}${ra(Q, [0, -1], [1, 0], null, 9)}${arrow(Q, [Q[0] + 52, Q[1]], "vec3")}${vlb([Q[0] + 30, Q[1] + 19], "n_2")}</g>`;
-    return g + arrow(Q, [Q[0], Q[1] - 50], "vec2") + vlb([Q[0] - 10, Q[1] - 26], "n_1", {a: "end"}) + dotAt(Q);
+    g += `<g data-v="4">${poly([W0, W1, [W1[0], W1[1] - 94], [W0[0], W0[1] - 94]], "sh3")}${ra(Q, [0, -1], [1, 0], null, 9)}${arrow(Q, [Q[0] + 52, Q[1]], "vec3")}${vlb([Q[0] + 28, Q[1] - 8], "n_2")}</g>`;
+    return g + arrow(Q, [Q[0], Q[1] - 50], "vec2") + vlb([Q[0] - 12, Q[1] - 34], "n_1", {a: "end"}) + dotAt(Q);
   },
   lpang(Lb){ return lpG(50, Lb); },
   proj(Lb){ return projG(50, Lb); }
@@ -301,8 +320,10 @@ function pd2(Lb){
   let S = [E[0], E[1] || E[0]], bd = -1;
   for(const U of E) for(const W of E){ const dd = Math.hypot(U[0] - W[0], U[1] - W[1]); if(dd > bd){ bd = dd; S = [U, W]; } }
   const S0 = G(...S[0]), S1 = G(...S[1]);
-  cx.segs.push([S0, S1], [M, F]); cx.boxes.push(dotBox(M), dotBox(F));
-  const g = P0.axes + seg(S0, S1, "ln w") + seg(M, F, "ln o w") + ra(F, unit2(F, M), unit2(F, len2(F, S1) > 1 ? S1 : S0), null, 8) + dotAt(M) + dotAt(F);
+  /* тік бұрыштың белгісі де бос емес орын */
+  const u1 = unit2(F, M), u2 = unit2(F, len2(F, S1) > 1 ? S1 : S0), RA = [F, add2(F, u1, 8), add2(add2(F, u1, 8), u2, 8), add2(F, u2, 8)];
+  cx.segs.push([S0, S1], [M, F]); cx.boxes.push(dotBox(M), dotBox(F), [Math.min(...RA.map(q => q[0])), Math.min(...RA.map(q => q[1])), Math.max(...RA.map(q => q[0])), Math.max(...RA.map(q => q[1]))]);
+  const g = P0.axes + seg(S0, S1, "ln w") + seg(M, F, "ln o w") + ra(F, u1, u2, null, 8) + dotAt(M) + dotAt(F);
   return g + placeLab(mid2(M, F), esc(L(Lb, "d", "d")), cx, "e w ne nw") + placeLab(M, chs(L(Lb, "M", "M")), cx, "ne nw se sw") + P0.oLab(cx);
 }
 
@@ -429,7 +450,7 @@ const SP_F = [
   },
   {
     id: "icpt", lvl: 1, parent: "pln", name: "Кесінділер бойынша теңдеу", sub: "жазықтық", kind: "icpt", cardStep: 2,
-    f: eq(fr(x_, ca) + " + " + fr(y_, cb) + " + " + fr(z_, cc), "1"), f2: "осьтерді (" + ca + "; 0; 0), (0; " + cb + "; 0), (0; 0; " + cc + ") нүктелерінде қияды",
+    f: eq(fr(x_, ca) + " + " + fr(y_, cb) + " + " + fr(z_, cc), "1"), f2: "осьтерді " + nb("(" + ca + "; 0; 0)") + ", " + nb("(0; " + cb + "; 0)") + ", " + nb("(0; 0; " + cc + ")") + " нүктелерінде қияды",
     why: "Жазықтық осьтерді (a; 0; 0), (0; b; 0), (0; 0; c) нүктелерінде қияды. Оларды Ax + By + Cz + D = 0 теңдеуіне қойсақ, A = −D/a, B = −D/b, C = −D/c. Теңдеуді −D-ға бөлсек — кесінділер бойынша теңдеу.",
     steps: [
       {t: "Жазықтық координаталар осьтерін үш нүктеде қияды: (" + ca + "; 0; 0), (0; " + cb + "; 0), (0; 0; " + cc + "). " + ca + ", " + cb + ", " + cc + " — осьтерден қиятын кесінділері.", m: ""},
@@ -576,7 +597,7 @@ const SP_F = [
   },
   {
     id: "proj", lvl: 2, parent: "pang", name: "Проекцияның ауданы", sub: "ортогональ", kind: "proj", cardStep: 1,
-    f: eq(sb("S", "пр"), S_ + DOT + COS + ph), f2: ph + " — фигураның жазықтығы мен проекция жазықтығының арасындағы бұрыш",
+    f: eq(sb("S", "пр"), S_ + DOT + COS + ph), f2: ph + " — жазықтықтар арасындағы бұрыш",
     qf: eq(sb("S", "пр"), S_ + DOT + COS + ph),
     why: "Жазықтықтардың қиылысу сызығына параллель кесінділер проекцияда өзгермейді, ал оған перпендикуляр кесінділер cos φ есе қысқарады. Сондықтан аудан да cos φ есе кішірейеді.",
     steps: [
@@ -611,7 +632,7 @@ const SP_F = [
     },
     play: {
       hint: "Жазықтықты көтеріп көр: a өзгермейді, b-ның проекциясы қысқарады, проекцияның ауданы S·cos φ болады.",
-      p: {f: 50}, sl: [{k: "f", min: 0, max: 90, step: 5, lab: "φ"}],
+      p: {f: 50}, sl: [{k: "f", min: 40, max: 90, step: 5, lab: "φ"}],
       draw: p => projG(p.f, {}, true),
       out: p => eq(S_, "4·5", "20") + ",&nbsp; " + eq(sb("S", "пр"), "20·" + COS + p.f + "°") + " " + approx(20 * Math.cos(p.f * D2R), 1)
     }

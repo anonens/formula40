@@ -473,6 +473,10 @@ const dimV = (x, y1, y2, s) => path(`M${f2(x - 4)} ${f2(y1)} H${f2(x + 4)} M${f2
 const rectP = (x0, y0, w, h, cls) => poly([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], cls);
 /* жазба жолағы: n бөлік, әрқайсысы f(i) → көпбұрыш; түстері кезектеседі */
 const alt = i => i % 2 ? "sh2" : "sh";
+/* қораптың 12 қыры (белгі қиюға тиіс емес кесінділер) және қосымша кесінділер */
+const bxCx = (at, a, b, c, more = []) => { const V = [[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0]], segs = more.slice();
+  for(let i = 0; i < 4; i++){ const P0 = V[i], P1 = V[(i + 1) % 4]; segs.push([at(...P0), at(...P1)], [at(P0[0], P0[1], c), at(P1[0], P1[1], c)], [at(...P0), at(P0[0], P0[1], c)]); }
+  return {segs, boxes: []}; };
 const PLAY = {
   lprism: {
     hint: "Табанның қабырға санын (" + n_ + ") және биіктікті өзгертіп көр: бүйір беті жайылғанда ұзындығы " + P_ + ", ені " + h_ + " тіктөртбұрыш болады (" + a_ + " = 2).",
@@ -490,7 +494,9 @@ const PLAY = {
       let g = pyrN(angN(p.n), [150, 84], rx, rx * .3, [150, 84 - Math.max(ap, 14)]).g;
       for(let i = 0; i < p.n; i++){ const A = [x0 + i * w, yb], B = [A[0] + w, yb], T = [A[0] + w / 2, yb - H]; g += poly([A, B, T], alt(i)); }
       const T0 = [x0 + w / 2, yb - H];
-      return g + seg(T0, [T0[0], yb], "dash") + labAt([T0[0] + 6, yb - H / 2], p.l, {sm: true, a: "start"}) + labH(150, yb + 14, "P" + UP(" = " + 2 * p.n)); },
+      /* l — бірінші үшбұрыштың сол жағындағы өлшем сызығымен (үшбұрыштың ішінде орын аз) */
+      const xd = x0 - 8, dim = path(`M${f2(xd - 4)} ${f2(yb - H)} H${f2(xd + 4)} M${f2(xd)} ${f2(yb - H)} V${f2(yb)} M${f2(xd - 4)} ${f2(yb)} H${f2(xd + 4)}`, "mk");
+      return g + seg(T0, [T0[0], yb], "dash") + dim + labAt([xd - 7, yb - H / 2], p.l, {sm: true, a: "end"}) + labH(150, yb + 14, "P" + UP(" = " + 2 * p.n)); },
     out: p => eq(SB, HALF + DOT + P_ + DOT + l_, HALF + "·" + 2 * p.n + "·" + p.l, p.n * p.l) + pn(`${p.n} үшбұрыш, әрқайсысы ${HALF}·2·${p.l} = ${p.l}`)
   },
   boxs: {
@@ -532,7 +538,7 @@ const PLAY = {
   frps: {
     hint: "Жоғарғы табанның қабырғасын (" + b_ + ") өзгертіп көр: трапецияларды кезекпен төңкеріп қойсақ, табаны " + fr(P_ + " + " + p_, "2") + ", биіктігі " + l_ + " параллелограмм шығады (" + a_ + " = 4, " + l_ + " = 3).",
     p: {b: 2}, sl: [{k: "b", min: 0, max: 4, step: .5, lab: "b"}],
-    draw: p => { const u = 15, a = 4 * u, b = p.b * u, H = 3 * u, yb = 184, yt = yb - H, x0 = 150 - (a + b);
+    draw: p => { const u = 15, a = 4 * u, b = p.b * u, H = 3 * u, yb = 178, yt = yb - H, x0 = 150 - (a + b);
       let g = frustN(ANGS[4], [150, 92], 34, 10, p.b / 4, 44).g;
       for(let i = 0; i < 4; i++){ const x = x0 + i * (a + b) / 2, up = i % 2 === 0;
         g += poly(up ? [[x, yb], [x + a, yb], [x + (a + b) / 2, yt], [x + (a - b) / 2, yt]] : [[x + (a - b) / 2, yb], [x + (a + b) / 2, yb], [x + a, yt], [x, yt]], alt(i)); }
@@ -544,16 +550,17 @@ const PLAY = {
     p: {a: 4, b: 3, c: 2}, sl: [{k: "a", min: 1, max: 6, lab: "a"}, {k: "b", min: 1, max: 4, lab: "b"}, {k: "c", min: 1, max: 5, lab: "c"}],
     draw: p => { const {g, at} = cubesG(p.a, p.b, p.c, 20, 96, false), O = at(0, 0, 0), F = at(p.a, p.b, 0), T = at(p.a, p.b, p.c);
       let s = g + poly([O, F, T], "sh3", {style: "stroke:none"}) + seg(O, F, "ln i") + seg(F, T, "ln") + seg(O, T, "ln o w") + ra(F, unit2(F, O), unit2(F, T), null, 7);
-      return s + labAt(add(mid2(at(0, 0, 0), at(p.a, 0, 0)), [0, 14]), p.a, {sm: true}) + labAt(add(mid2(at(p.a, 0, 0), at(p.a, p.b, 0)), [12, 6]), p.b, {sm: true, a: "start"}) + labAt(add(mid2(F, T), [8, 0]), p.c, {sm: true, a: "start"}) + labAt(add(mid2(O, T), [-6, -10]), "d", {sm: true, a: "end"}); },
+      return s + labAt(add(mid2(at(0, 0, 0), at(p.a, 0, 0)), [0, 14]), p.a, {sm: true}) + labAt(add(mid2(at(p.a, 0, 0), at(p.a, p.b, 0)), [12, 6]), p.b, {sm: true, a: "start"}) + labAt(add(mid2(F, T), [8, 0]), p.c, {sm: true, a: "start"}) + placeLab(mid2(O, T), "d", bxCx(at, p.a, p.b, p.c, [[O, F], [F, T], [O, T]]), "nw n w ne"); },
     out: p => { const d2 = p.a ** 2 + p.b ** 2 + p.c ** 2; return eq(sup(d_, 2), `${sup(p.a, 2)} + ${sup(p.b, 2)} + ${sup(p.c, 2)}`, d2) + ",&nbsp; " + d_ + " " + approx(Math.sqrt(d2), 2); }
   },
   sphs: {
     hint: "Радиусты өзгертіп көр: сфераның ауданы оған сырттай сызылған цилиндрдің бүйір бетіне тең: " + eq(TP + R_ + DOT + "2" + R_, "4" + PI + sup(R_, 2)) + " (Архимед).",
     p: {R: 3}, sl: [{k: "R", min: 2, max: 5, lab: "R"}],
-    draw: p => { const r = p.R * 16, O = [150, 100], ry = r * .26, Q = polar(O, r, -40);
+    draw: p => { const r = p.R * 16, O = [150, 100], ry = r * .26, Q = polar(O, r, -25);
       let g = cylBody(150, O[1] - r, O[1] + r, r, ry, "sh2") + ell([150, O[1] - r], r, ry, "shl") + `<circle cx="150" cy="100" r="${r}" class="sh"/>`;
       g += halfE(O, r, ry, true, "ln") + halfE(O, r, ry, false, "dash") + seg(O, Q, "ln") + dotAt(O);
-      return g + labAt(add(mid2(O, Q), [-7, -9]), p.R, {sm: true}); },
+      const cx = {segs: [...ringSegs(O, r, 40), ...ellSegs(O, r, ry), ...ellSegs([150, O[1] - r], r, ry), [O, Q]], boxes: [dotBox(O)]};
+      return g + placeLab(mid2(O, Q), p.R, cx, "s n se ne", {n: true}); },
     out: p => eq(S, "4" + PI + "·" + sup(p.R, 2), piFr(4 * p.R * p.R)) + " " + approx(4 * Math.PI * p.R * p.R, 1) + pn(`цилиндрдің бүйір беті 2π·${p.R}·${2 * p.R} = ${piFr(4 * p.R * p.R)}`)
   },
   frs: {

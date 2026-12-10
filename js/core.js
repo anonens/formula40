@@ -112,6 +112,11 @@ function edgeLab(P, Q, G, s, o, off = 13){
   if((M[0] - G[0]) * n[0] + (M[1] - G[1]) * n[1] < 0) n = [-n[0], -n[1]];
   return labAt([M[0] + n[0] * off, M[1] + n[1] * off], s, o);
 }
+/* edgeLab сияқты, бірақ қашықтығы белгінің өлшеміне қарай: ұзын белгі көлбеу қабырғаны қиып өтпейді */
+function edgeLabFit(P, Q, G, s, o = {}, gap = 4){
+  const u = unit2(P, Q), w = (o.sm ? 6.4 : 7.6) * String(s).length + 2, h = o.sm ? 11 : 13;
+  return edgeLab(P, Q, G, s, o, gap + Math.abs(u[1]) * w / 2 + Math.abs(u[0]) * h / 2);
+}
 const cent = pts => [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
 /* нүктелерді (y жоғары қарай) кенептің box = [x0, y0, x1, y1] бөлігіне сыйғызу */
 function fitPts(pts, box = [30, 28, 270, 172], maxS = Infinity){
@@ -122,7 +127,7 @@ function fitPts(pts, box = [30, 28, 270, 172], maxS = Infinity){
   return pts.map(p => [ox + (p[0] - x0) * s, oy - (p[1] - y0) * s]);
 }
 /* мәтін белгісі ішінде тік жазылатын бөлік: sin, cos (html — тек өзіміз жазған мәтін) */
-const labH = (x, y, html, o = {}) => `<text x="${x}" y="${y}" class="lb${o.sm === false ? "" : " sm"}" text-anchor="${o.a || "middle"}"${attrs({"data-v": o.v})}>${html}</text>`;
+const labH = (x, y, html, o = {}) => `<text x="${x}" y="${y}" class="lb${o.n ? " n" : ""}${o.sm === false ? "" : " sm"}" text-anchor="${o.a || "middle"}"${attrs({"data-v": o.v})}>${html}</text>`;
 const UP = s => `<tspan class="up">${s}</tspan>`;
 /* O нүктесінен (x, y)-ке қарай бағыттың жоғарғы жарты жазықтықтағы бұрышы (0…180°) */
 function upAng(O, x, y, lo = 6, hi = 174){
@@ -212,6 +217,8 @@ function angSpot(V, A, B, s, cx, r, lr, rMax = 90){
 }
 /* шеңберді белгі қиюға тиіс емес кесінділерге айналдыру */
 const ringSegs = (C, R, n = 28) => Array.from({length: n}, (_, k) => [polar(C, R, 360 * k / n), polar(C, R, 360 * (k + 1) / n)]);
+/* эллипс те солай (E — төменде) */
+const ellSegs = (C, rx, ry, n = 28) => Array.from({length: n}, (_, k) => [E(C, rx, ry, 360 * k / n), E(C, rx, ry, 360 * (k + 1) / n)]);
 /* қадамда «сызылып» шығатын кесінді мен доға (class="draw", pathLength=1) */
 const segD = (A, B, cls, o) => path(`M${P([A])} L${P([B])}`, cls + " draw", Object.assign({pathLength: 1}, o));
 const pathD = (d, cls, o) => path(d, cls + " draw", Object.assign({pathLength: 1}, o));

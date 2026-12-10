@@ -71,7 +71,9 @@ Object.assign(FIG, {
     /* тең радиустардың белгісі — центрге жақын (бұрыштың белгісімен қабаттаспасын) */
     const tk = (Q, o) => ticks(O, lerp2(O, Q, .6), 1, o);
     g += tk(A, {"data-v": "2-2"}) + tk(C, {"data-v": "2-2"}) + tk(C, {"data-v": "4-4"}) + tk(B, {"data-v": "4-4"});
-    g += angMark(A, O, C, 20, "o", "x", {"data-v": "2-3"}, 33) + angMark(C, A, O, 30, "o", "x", {"data-v": "2-3"}, 44);
+    /* A-дағы бұрыш сүйір (≈ 27°): белгі қабырғаларға тимейтін жерге */
+    const cxA = {segs: [[A, O], [A, C], [O, C], [O, B], [C, B], [C, D]], boxes: []};
+    g += angMark(A, O, C, 20, "o", "x", {"data-v": "2-3"}, angSpot(A, O, C, "x", cxA, 20, 33)) + angMark(C, A, O, 30, "o", "x", {"data-v": "2-3"}, 44);
     g += angMark(O, A, D, 15, "o", "2x", {"data-v": "3-4"}, 30);
     /* BOC-ның табанындағы бұрыштар сүйір (≈ 22°): белгілері кішірек, бұрыштың ішіне сыяды */
     g += angMark(B, C, O, 20, "i", "", {"data-v": "4-4"}) + angLab(B, C, O, 40, "y", {v: "4-4", sm: true});

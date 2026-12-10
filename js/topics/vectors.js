@@ -64,7 +64,7 @@ function fit3(vs, axesOn = true, rays = false, box = [42, 22, 262, 178], maxU = 
     ["x", "y", "z"].forEach((s, k) => {
       const T = tips[k], d = unit2(o, T), n = [-d[1], d[0]], D = defs[k];
       let best = null;
-      [D, add(D, n, 10), add(D, n, -10), add(T, d, 20), add(add(T, d, 12), n, 13), add(add(T, d, 12), n, -13)].forEach((p, i) => {
+      [D, add(D, n, 10), add(D, n, -10), add(T, d, 20), add(add(T, d, 12), n, 13), add(add(T, d, 12), n, -13), add(D, n, 18), add(D, n, -18)].forEach((p, i) => {
         const b = [p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 9], b2 = [b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4];
         let pen = i * .1 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
         for(const [P, R] of avoid) if(segHitsBox(P, R, b)) pen += 3; else if(rays && segHitsBox(P, R, b2)) pen += 1;
@@ -127,7 +127,7 @@ function vSpot(A, B, s, cx, side = 1){
   for(const t of [.5, .62, .38, .74, .26, .86, .14]) for(const sd of [side, -side]){
     /* белгінің қорабы (−14…+9 тігінен, ±w/2 көлденеңінен) векторды қимайтын ең кіші шегініс */
     const ny = -u[0] * sd, off0 = 3 + Math.abs(u[1]) * w / 2 + (ny > 0 ? 14 * ny : -9 * ny);
-    for(const k of [0, 4, 9, 15]){
+    for(const k of [0, 4, 9, 15, 22, 30]){
     const off = off0 + k, M = lerp2(A, B, t), p = [M[0] + u[1] * sd * off, M[1] - u[0] * sd * off], b = [p[0] - w / 2, p[1] - 14, p[0] + w / 2, p[1] + 9];
     let pen = Math.abs(t - .5) * 1.2 + (sd !== side) * .8 + k * .05 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
     for(const [P, Q] of cx.segs) if(segHitsBox(P, Q, b)) pen += 3;
@@ -186,8 +186,9 @@ Object.assign(FIG, {
     if(dflt){
       const D = G(...d);
       g += segD(A, K, "ln o w", {"data-v": "2"}) + segD(K, B, "ln i w", {"data-v": "2"});
-      g += legLabC(A, K, D21("x"), cx, sy > 0 ? 1 : -1, {v: "3"});
-      g += legLabC(K, B, D21("y"), cx, sx, {v: "4"});
+      /* катеттердің белгілері 3–4-қадамда ғана: 5-те (және картада) олардың орнына (x₂ − x₁; y₂ − y₁) жазылады */
+      g += legLabC(A, K, D21("x"), cx, sy > 0 ? 1 : -1, {v: "3-4"});
+      g += legLabC(K, B, D21("y"), cx, sx, {v: "4-4"});
       /* 5: векторды бас нүктеге көшіреміз — ұшы (x₂ − x₁; y₂ − y₁) нүктесіне түседі */
       g += `<g data-v="5" data-tf="1:translate(0px,0px)|5:translate(${+(-p[0] * u).toFixed(2)}px,${+(p[1] * u).toFixed(2)}px)">${arrow(A, B, "vec")}${dotAt(B)}</g>`;
       g += fixLab(D[0] - 8, D[1] + (sy > 0 ? -16 : 24), `(${D21("x")}; ${D21("y")})`, cx, {v: "5"});
@@ -213,7 +214,8 @@ Object.assign(FIG, {
   midp(Lb){
     if(Lb.p3){
       const [p, q] = Lb.p3, F = fit3([p, q], true, [[p, q]]), cx = F.cx, A = F.Q(...p), B = F.Q(...q), M = mid2(A, B);
-      cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B), dotBox(M));
+      /* тең кесінділердің белгілері (ticks) — белгілер оларға да тимесін */
+      cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B), dotBox(M), dotBox(mid2(A, M), 6), dotBox(mid2(M, B), 6));
       return F.ax + seg(A, B, "ln w") + ticks(A, M, 1) + ticks(M, B, 1) + dotAt(A) + dotAt(B) + dotC(M)
         + clP(A, "A", cx, dk(A[0] - M[0], M[1] - A[1])) + clP(B, "B", cx, dk(B[0] - M[0], M[1] - B[1])) + clP(M, "M", cx, "n s") + F.oLab(cx);
     }
@@ -318,7 +320,8 @@ Object.assign(FIG, {
     /* 3: бағыттаушы векторлар (1; k) — «бірге оңға, k-ға жоғары» */
     const o3 = {"data-v": "3"}, H = G(3, S0[1]);
     g += seg(S, H, "dash", o3) + seg(H, E1, "dash", o3) + `<g data-v="3">${arrow(S, E1, "vec2", null, 8)}${arrow(S, E2, "vec3", null, 8)}</g>`;
-    g += lab((S[0] + H[0]) / 2, S[1] - 5, "1", {sm: true, v: "3"});
+    /* «1» — тік бұрыштың белгісінен оңырақ */
+    g += lab(+(S[0] + .7 * (H[0] - S[0])).toFixed(1), S[1] - 6, "1", {sm: true, v: "3"});
     /* 4: параллель түзу — бұрыштық коэффициенті сол */
     g += seg(G(2.25, f1(2.25) - 3.5), G(4.75, f1(4.75) - 3.5), "ln o", {"data-v": "4", "stroke-dasharray": "6 4"}) + labAt(G(5.05, 4.15), "k_1", {sm: true, v: "4"});
     return g + dotAt(S);
