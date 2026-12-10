@@ -29,6 +29,9 @@
   --math:"Source Serif 4","Times New Roman",Georgia,serif;
   --spring:cubic-bezier(.32,.72,0,1);
   --r-card:22px;
+  /* кейіпкердің өз түстері (js/mascot.js) */
+  --m1:#00998A; --m2:#59D0BF; --m3:#C3FCF2; --m-white:#FFFFFF; --m-ink:#102E2A; --m-ink2:#19463F;
+  --m-mouth:#105B53; --m-base:#0B2926; --m-shadow:#071C19; --m-bubble:#173F39;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -76,6 +79,12 @@ a{color:var(--accent-ink);-webkit-tap-highlight-color:transparent}
 .m sup{font-size:.66em;vertical-align:.62em;line-height:0;margin-left:.03em}
 .m .op{margin:0 .2em}
 .m .fn{font-style:normal;margin-right:.12em}
+/* вектор: әріптің үстінде жебе */
+.m .vv{position:relative;display:inline-block;line-height:1.15;padding-top:.14em}
+.m .vv::before{content:"";position:absolute;left:.06em;right:.1em;top:.03em;border-top:.07em solid currentColor}
+.m .vv::after{content:"";position:absolute;right:.06em;top:-.035em;width:.19em;height:.19em;border-top:.07em solid currentColor;border-right:.07em solid currentColor;transform:rotate(45deg)}
+/* «Өзің байқап көр» нәтижесінің түсіндірмесі */
+.m .pn{display:block;margin-top:4px;font-family:var(--font);font-style:normal;font-size:14px;line-height:1.4;color:var(--muted);white-space:normal}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .1em;line-height:1.06}
 .fr>span{padding:0 .14em}
 .fr>span:first-child{border-bottom:1.3px solid currentColor;padding-bottom:.06em}
@@ -129,7 +138,9 @@ main{max-width:1120px;margin:0 auto;padding:6px 20px 60px}
 @media (max-width:600px){ main{padding:4px 16px 48px} }
 
 /* ---------- үлкен тақырып ---------- */
-.hero{padding:10px 2px 18px}
+.hero{padding:10px 2px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"eb m" "h m" "ld m";column-gap:14px}
+.hero .eyebrow{grid-area:eb} .hero h1{grid-area:h} .hero .lead{grid-area:ld}
+@media (max-width:600px){ .hero{grid-template-areas:"eb m" "h m" "ld ld";column-gap:8px} }
 .eyebrow{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--accent-ink);text-transform:uppercase}
 .hero h1{margin:0;font-size:40px;line-height:1.08;font-weight:700;letter-spacing:-.025em}
 .lead{margin:10px 0 0;color:var(--muted);font-size:17px;max-width:620px}
@@ -305,6 +316,55 @@ svg.fig{display:block;overflow:visible}
 .plan{margin:16px auto 0;max-width:420px;text-align:left;font-size:14.5px;color:var(--ink2)}
 .plan li{margin:3px 0}
 .linkbtn{border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-top:22px;padding:6px}
+/* жаттау түрі: карталар / Ақ парақ */
+.pmode{display:flex;justify-content:center;gap:6px;margin:0 0 14px}
+.pmode button{border:0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;background:var(--fill);color:var(--ink2);transition:background .2s,color .2s,transform .15s var(--spring)}
+.pmode button:active{transform:scale(.96)}
+.pmode button[aria-pressed="true"]{background:var(--accent-deep);color:var(--accent-on)}
+.pmode button:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+/* басқа тақырыптың картасы */
+.flash,.qcard{position:relative}
+.ttag{position:absolute;z-index:1;top:26px;left:28px;padding:3px 10px;border-radius:999px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.1);font-size:12.5px;font-weight:600;color:var(--indigo)}
+.empty .other{margin:16px auto 0;max-width:420px;padding:12px 14px;border-radius:14px;background:var(--indigo-fill)}
+.empty .other p{margin:0 0 10px;color:var(--ink2);font-size:14.5px}
+.empty .other .btn{background:var(--card);color:var(--indigo)}
+
+/* Ақ парақ: таймер және аударылатын карталар */
+.akrun{text-align:center;padding:26px 20px}
+.ring.timer{width:150px;height:150px;margin:0 auto 14px}
+.ring.timer .pr{transition:stroke-dashoffset .3s linear}
+.ring.timer b{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.akrun p{margin:0 auto 16px;color:var(--muted);max-width:420px;font-size:15.5px}
+.akrun .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.empty .aklast{margin:14px auto 0;font-size:14px}
+.akhead{text-align:center;margin:0 0 14px}
+.akhead h2{margin:0 0 4px;font-size:21px}
+.akhead p{margin:0 auto;color:var(--muted);max-width:460px;font-size:15px}
+.akg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:520px){ .akg{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} }
+.akc{perspective:900px;min-width:0}
+.akc .in{display:grid;height:100%;transition:transform .6s var(--spring);transform-style:preserve-3d}
+.akc.flip .in{transform:rotateY(180deg)}
+.akc .fa,.akc .ba{grid-area:1/1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:10px 10px 12px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.akc .fa{border:0;text-align:left;color:inherit;transition:visibility 0s linear 0s}
+.akc .ba{transform:rotateY(180deg);visibility:hidden;transition:visibility 0s linear .3s,box-shadow .2s}
+.akc.flip .ba{visibility:visible;transition-delay:0s}
+.akc.flip .fa{visibility:hidden;transition-delay:.3s}
+.akc .fa:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+.akc .fig{width:100%;height:auto;aspect-ratio:3/2;margin-bottom:4px;border-radius:12px;background:var(--card2)}
+.akc .fig .lb{font-size:22px;stroke-width:5px}
+.akc .fig .lb.sm{font-size:19px}
+.akc .nm{font-size:14.5px;font-weight:600;line-height:1.25}
+.akc .nm small{color:var(--muted);font-weight:500;font-size:inherit}
+.akc .tap{margin-top:auto;font-size:12.5px;font-weight:600;color:var(--accent-ink)}
+.akc .ff{flex:1;display:flex;align-items:center;min-height:44px;margin:4px 0 8px;font-size:19px;color:var(--ink);overflow:hidden}
+.akc .yn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.akc .yn button{border:0;border-radius:10px;padding:9px 4px;font-size:13.5px;font-weight:600;background:var(--fill);color:var(--ink2);transition:background .2s,color .2s}
+.akc .yn button:focus-visible{outline:3px solid var(--tint2);outline-offset:1px}
+.akc .y1[aria-pressed="true"]{background:var(--tint2);color:var(--accent-ink)}
+.akc .y0[aria-pressed="true"]{background:var(--red-tint);color:var(--red)}
+.akc.y .ba{box-shadow:var(--shadow),inset 0 0 0 2px var(--accent)}
+.akc.n .ba{box-shadow:var(--shadow),inset 0 0 0 2px var(--red)}
 
 /* ---------- тест ---------- */
 .qcard{padding:16px 18px 18px}
@@ -328,6 +388,18 @@ svg.fig{display:block;overflow:visible}
 .fb .work{font-size:17px;margin:4px 0}
 .fb .why{color:var(--muted)}
 .qnext{margin-top:14px}
+.qcard .cq{display:inline-block;margin:0 2px 12px;padding:5px 12px;border-radius:999px;background:var(--indigo-fill);color:var(--indigo);font-size:13.5px;font-weight:600}
+/* тест түрі: осы тақырып / аралас ҰБТ */
+.qmodes{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:0 auto}
+@media (max-width:520px){ .qmodes{grid-template-columns:1fr} }
+.qmode{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:16px;padding:14px 16px;background:var(--card2);text-align:left;transition:transform .15s var(--spring),background .2s}
+.qmode b{font-size:17px;letter-spacing:-.01em}
+.qmode span{font-size:14px;color:var(--ink2)}
+.qmode small{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.qmode:active{transform:scale(.97)}
+@media (hover:hover){ .qmode:hover{background:var(--tint)} }
+.qmode:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+.mist li small.tt{display:block;color:var(--muted);font-size:13px}
 .res{text-align:center;padding:26px 20px}
 .res .ring{width:112px;height:112px;margin:0 auto 10px}
 .res .ring b{font-size:26px}
@@ -380,6 +452,70 @@ svg.fig{display:block;overflow:visible}
 .chip small{color:var(--muted);font-size:12.5px}
 .sfoot{margin-top:18px}
 
+/* алдын ала сынақ (формуланы көрмес бұрын болжау) */
+.pre{margin:12px 0 14px;padding:14px 16px 12px;transition:opacity .25s,transform .3s var(--spring)}
+.pre h3{margin:0 0 4px;display:flex;align-items:center;gap:8px;font-size:17px;letter-spacing:-.01em}
+.pre .pq{width:24px;height:24px;border-radius:50%;background:var(--accent-deep);color:var(--accent-on);display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+.pre>p{margin:0 0 12px;color:var(--muted);font-size:15px}
+.pre .linkbtn{margin-top:8px}
+.pre .prefb{margin:10px 2px 2px;font-size:15px;font-weight:500;color:var(--ink2)}
+.pre .prefb.ok{color:var(--accent-ink)}
+.pre.gone{opacity:0;transform:scale(.97)}
+.fbig.pop{animation:pop .5s var(--spring)}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+
+/* «Неге?» — қадамның себебін таңдау */
+.whyq{margin-top:12px;padding-top:12px;border-top:.5px solid var(--sep)}
+.wq{margin:0 2px 8px;font-size:15px;color:var(--ink2)}
+.wq b{color:var(--indigo);margin-right:2px}
+.wr.ok{color:var(--accent-ink);font-weight:500}
+.wr.bad{color:var(--red);font-weight:500}
+.wopts{display:flex;flex-direction:column;gap:6px}
+.wopt{border:0;border-radius:12px;padding:9px 12px;background:var(--card2);text-align:left;font-size:14.5px;line-height:1.35;color:var(--ink);transition:background .2s,opacity .2s,transform .15s var(--spring)}
+@media (hover:hover){ .wopt:hover:not(:disabled){background:var(--fill)} }
+.wopt:active:not(:disabled){transform:scale(.98)}
+.wopt:disabled{cursor:default}
+.wopt:disabled:not(.ok):not(.bad){opacity:.5}
+.wopt.ok{background:var(--tint2);color:var(--accent-ink);font-weight:500}
+.wopt.bad{background:var(--red-tint);color:var(--red)}
+.wopt:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+
+/* «Өзің байқап көр»: сүйрелетін нүктелер мен сырғытпалар */
+.play{padding:12px 14px 14px}
+.phint{margin:2px 2px 10px;font-size:15px;color:var(--ink2)}
+.pfig{width:100%;aspect-ratio:3/2;height:auto;border-radius:14px;background:var(--card2);-webkit-user-select:none;user-select:none}
+.pfig .hdl{cursor:grab;touch-action:none;outline:none}
+.pfig .hdl.on{cursor:grabbing}
+.pfig .hh{fill:transparent}
+.pfig .hr{fill:var(--tint2);transform-box:fill-box;transform-origin:center;animation:hpulse 1.8s ease-in-out infinite}
+.play.touched .pfig .hr{animation:none;opacity:.7}
+.pfig .hc{fill:var(--card);stroke:var(--accent);stroke-width:3}
+.pfig .hdl.on .hc{fill:var(--accent)}
+.pfig .hdl:focus-visible .hr{fill:none;stroke:var(--accent);stroke-width:2.5;animation:none;opacity:1}
+@keyframes hpulse{0%,100%{transform:scale(.75);opacity:.95}50%{transform:scale(1.2);opacity:.35}}
+.sls{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.sl{display:flex;align-items:center;gap:12px;font-size:16px}
+.sll{flex:none;min-width:86px;white-space:nowrap}
+.sll b{font-weight:600;font-variant-numeric:tabular-nums}
+.sl input{flex:1;min-width:0;height:30px;margin:0;accent-color:var(--accent)}
+.pout{margin:12px 2px 0;min-height:30px;font-size:18px;color:var(--accent-ink);line-height:1.55}
+
+/* ---------- кейіпкер (js/mascot.js): JUZ40 жалбыз палитрасы, екі режимде бірдей ---------- */
+.msc{display:block;width:100%;height:auto;aspect-ratio:320/360;overflow:visible}
+.msc .ms1{stop-color:var(--m1)} .msc .ms2{stop-color:var(--m2)} .msc .ms3{stop-color:var(--m3)}
+.msc .msw{stop-color:var(--m-white)} .msc .msk{stop-color:var(--m-ink)} .msc .msk2{stop-color:var(--m-ink2)}
+.msc .mf1{fill:var(--m1)} .msc .mf2{fill:var(--m2)} .msc .mf3{fill:var(--m3)} .msc .mfw{fill:var(--m-white)}
+.msc .mfb{fill:var(--m-base)} .msc .mfs{fill:var(--m-shadow)} .msc .mfbb{fill:var(--m-bubble)} .msc .mfm{fill:var(--m-mouth)}
+.msc .mt2{stroke:var(--m2)} .msc .mt3{stroke:var(--m3)} .msc .mtk{stroke:var(--m-ink)} .msc .mtm{stroke:var(--m-mouth)}
+.hero-m{grid-area:m;width:136px;align-self:center;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+@media (max-width:600px){ .hero-m{width:78px;align-self:end;margin-bottom:-4px} }
+/* тест жауабындағы кішкентай кейіпкер, нәтиже карталарындағысы */
+.fb b{display:flex;align-items:center;gap:8px}
+.fb-m{width:34px;flex:none}
+.res{position:relative}
+.res-m{position:absolute;top:12px;right:14px;width:62px}
+.empty .ico-m{width:76px;margin:-6px auto 6px}
+
 /* ---------- хабар ---------- */
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:60;
   transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:transform .4s var(--spring),opacity .25s;
@@ -387,8 +523,14 @@ svg.fig{display:block;overflow:visible}
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);max-width:calc(100% - 32px);text-align:center}
 .toast.on{transform:translate(-50%,0);opacity:1}
 
-.foot{margin:40px auto 0;max-width:620px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+/* бет соңындағы әдіс картасы */
+.method{margin:26px 0 0;padding:18px 20px 20px}
+.method h2{margin:0 0 10px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.method ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px 24px}
+.method li{font-size:14.5px;line-height:1.42;color:var(--ink2)}
+.method b{color:var(--ink);font-weight:600}
+.foot{margin:28px auto 0;max-width:620px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
 
 @media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }

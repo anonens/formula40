@@ -11,7 +11,7 @@ import {fileURLToPath} from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="\/(js\/[^"]+)"><\/script>/g)].map(m => m[1]).filter(f => f !== "js/app.js");
+const scripts = [...html.matchAll(/<script src="\/(js\/[^"]+)"><\/script>/g)].map(m => m[1]).filter(f => f === "js/core.js" || f.startsWith("js/topics/")); /* app.js, mascot.js — DOM керек */
 const ctx = vm.createContext({console});
 for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, {filename: f});
 const {TOPICS, FIG, figSVG, WHY} = vm.runInContext("({TOPICS, FIG, figSVG, WHY})", ctx);
