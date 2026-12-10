@@ -330,6 +330,24 @@ const cylBody = (cx, t, b, rx, ry, cls = "sh", o) => path(`M${cx - rx} ${t} L${c
 const coneBody = (cx, by, rx, ry, Tp, cls = "sh", o) => path(`M${cx - rx} ${by} L${f2(Tp[0])} ${f2(Tp[1])} L${cx + rx} ${by} A${rx} ${ry} 0 0 1 ${cx - rx} ${by} Z`, cls, o);
 /* қиық конустың бүйір беті: төменгі (cx, yb, R, ry) және үстіңгі (yt, r, ryt) */
 const frBody = (cx, yb, R, ry, yt, r, ryt, cls = "sh", o) => path(`M${cx - R} ${yb} L${cx - r} ${yt} A${r} ${ryt} 0 0 0 ${cx + r} ${yt} L${cx + R} ${yb} A${R} ${ry} 0 0 1 ${cx - R} ${yb} Z`, cls, o);
+/* интерактивтерге: a × b × c бірлік кубтардан тұратын қорап (u — бірлік, px), центрі (150, cy). at(x, y, z) — кеңістіктегі нүктенің суреттегі орны (y — тереңдік) */
+function cubesG(a, b, c, u, cy = 96, grid = true){
+  const k = [.55 * u, -.38 * u], W = a * u + b * k[0], H = c * u - b * k[1], O = [150 - W / 2, cy + H / 2];
+  const at = (x, y, z) => [O[0] + x * u + y * k[0], O[1] - z * u + y * k[1]];
+  let g = boxG(O, a * u, c * u, [b * k[0], b * k[1]]).g;
+  if(grid){
+    for(let i = 1; i < a; i++) g += seg(at(i, 0, 0), at(i, 0, c), "grid") + seg(at(i, 0, c), at(i, b, c), "grid");
+    for(let j = 1; j < b; j++) g += seg(at(0, j, c), at(a, j, c), "grid") + seg(at(a, j, c), at(a, j, 0), "grid");
+    for(let z = 1; z < c; z++) g += seg(at(0, 0, z), at(a, 0, z), "grid") + seg(at(a, 0, z), at(a, b, z), "grid");
+  }
+  return {g, at};
+}
+/* k·π жазуы: n/d·π, қысқартылған («π», «3π», «8π/3») */
+function piFr(n, d = 1){
+  const g = (x, y) => y ? g(y, x % y) : x, q = g(Math.abs(n), d) || 1;
+  n /= q; d /= q;
+  return n === 0 ? "0" : d === 1 ? (n === 1 ? "" : n) + "π" : fr((n === 1 ? "" : n) + "π", d);
+}
 /* «2πR» сияқты белгі: сан мен π тік, әріп курсив */
 const tpL = (x, y, s, o) => labH(x, y, UP("2π") + s, o);
 /* ойдағы параллелепипед: алдыңғы жағы A (сол-төменгі), ені w, биіктігі h, тереңдігі k */

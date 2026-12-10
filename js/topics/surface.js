@@ -465,6 +465,110 @@ const SURF_F = [
   }
 ];
 
+/* ---------- «Өзің байқап көр»: интерактивтер (формулаға id бойынша қосылады) ---------- */
+const pn = s => `<span class="pn">${s}</span>`;
+const ANG5 = [54, 126, 198, 270, 342], angN = n => n === 5 ? ANG5 : ANGS[n];
+const dimV = (x, y1, y2, s) => path(`M${f2(x - 4)} ${f2(y1)} H${f2(x + 4)} M${f2(x)} ${f2(y1)} V${f2(y2)} M${f2(x - 4)} ${f2(y2)} H${f2(x + 4)}`, "mk") + labAt([x - 8, (y1 + y2) / 2], s, {a: "end", sm: true});
+/* x0, y0 бұрышынан w × h тіктөртбұрыш */
+const rectP = (x0, y0, w, h, cls) => poly([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], cls);
+/* жазба жолағы: n бөлік, әрқайсысы f(i) → көпбұрыш; түстері кезектеседі */
+const alt = i => i % 2 ? "sh2" : "sh";
+const PLAY = {
+  lprism: {
+    hint: "Табанның қабырға санын (" + n_ + ") және биіктікті өзгертіп көр: бүйір беті жайылғанда ұзындығы " + P_ + ", ені " + h_ + " тіктөртбұрыш болады (" + a_ + " = 2).",
+    p: {n: 4, h: 3}, sl: [{k: "n", min: 3, max: 6, lab: "n"}, {k: "h", min: 1, max: 4, lab: "h"}],
+    draw: p => { const u = 18, P0 = p.n * 2, x0 = 150 - P0 * u / 2, y1 = 182, y0 = y1 - p.h * u, rx = 1 / Math.sin(Math.PI / p.n) * 16, pr = prismN(angN(p.n), [150, 96 - (4 - p.h) * 4], rx, rx * .3, p.h * 15);
+      let g = pr.g;
+      for(let i = 0; i < p.n; i++) g += rectP(x0 + i * 2 * u, y0, 2 * u, p.h * u, alt(i));
+      return g + labH(150, y1 + 14, "P" + UP(" = " + P0)) + dimV(x0 - 6, y0, y1, p.h) + labAt([x0 + u, y0 - 9], "2", {sm: true}); },
+    out: p => eq(SB, P_ + DOT + h_, (p.n * 2) + "·" + p.h, p.n * 2 * p.h) + pn(`${p.n} тіктөртбұрыш, әрқайсысы 2·${p.h}`)
+  },
+  lpyr: {
+    hint: "Табанның қабырға санын (" + n_ + ") және апофеманы (" + l_ + ") өзгертіп көр: бүйір беті — табаны " + a_ + ", биіктігі " + l_ + " болатын " + n_ + " үшбұрыш (" + a_ + " = 2).",
+    p: {n: 4, l: 3}, sl: [{k: "n", min: 3, max: 6, lab: "n"}, {k: "l", min: 1, max: 4, lab: "l"}],
+    draw: p => { const u = 18, w = 2 * u, H = p.l * u, x0 = 150 - p.n * w / 2, yb = 182, rx = 1 / Math.sin(Math.PI / p.n) * 13, ap = Math.sqrt(Math.max(.2, p.l * p.l - (1 / Math.tan(Math.PI / p.n)) ** 2)) * 13;
+      let g = pyrN(angN(p.n), [150, 84], rx, rx * .3, [150, 84 - Math.max(ap, 14)]).g;
+      for(let i = 0; i < p.n; i++){ const A = [x0 + i * w, yb], B = [A[0] + w, yb], T = [A[0] + w / 2, yb - H]; g += poly([A, B, T], alt(i)); }
+      const T0 = [x0 + w / 2, yb - H];
+      return g + seg(T0, [T0[0], yb], "dash") + labAt([T0[0] + 6, yb - H / 2], p.l, {sm: true, a: "start"}) + labH(150, yb + 14, "P" + UP(" = " + 2 * p.n)); },
+    out: p => eq(SB, HALF + DOT + P_ + DOT + l_, HALF + "·" + 2 * p.n + "·" + p.l, p.n * p.l) + pn(`${p.n} үшбұрыш, әрқайсысы ${HALF}·2·${p.l} = ${p.l}`)
+  },
+  boxs: {
+    hint: "Қырларын өзгертіп көр: жазбада үш жұп тең тіктөртбұрыш бар — " + a_ + b_ + ", " + b_ + c_ + ", " + a_ + c_ + ".",
+    p: {a: 4, b: 2, c: 3}, sl: [{k: "a", min: 1, max: 4, lab: "a"}, {k: "b", min: 1, max: 4, lab: "b"}, {k: "c", min: 1, max: 4, lab: "c"}],
+    draw: p => { const u = 14, W = 2 * (p.a + p.b) * u, Hh = (p.c + 2 * p.b) * u, x0 = 150 - W / 2, y0 = 100 - Hh / 2, yc = y0 + p.b * u, a = p.a * u, b = p.b * u, c = p.c * u;
+      let g = rectP(x0, y0, a, b, "hl") + rectP(x0, yc + c, a, b, "hl");
+      [[a, "sh"], [b, "sh2"], [a, "sh"], [b, "sh2"]].reduce((x, [w, cl]) => { g += rectP(x, yc, w, c, cl); return x + w; }, x0);
+      /* жақтың өлшемі — жақ жеткілікті үлкен болса ғана */
+      const fl = (x, y, w, h, s) => w >= 26 && h >= 14 ? labH(f2(x), f2(y + 4), UP(s)) : "";
+      return g + fl(x0 + a / 2, yc + c / 2, a, c, `${p.a}·${p.c}`) + fl(x0 + a + b / 2, yc + c / 2, b, c, `${p.b}·${p.c}`) + fl(x0 + a / 2, y0 + b / 2, a, b, `${p.a}·${p.b}`); },
+    out: p => eq(ST, "2(" + `${p.a}·${p.b} + ${p.b}·${p.c} + ${p.a}·${p.c}` + ")", 2 * (p.a * p.b + p.b * p.c + p.a * p.c))
+  },
+  cyls: {
+    hint: "Радиус пен биіктікті өзгертіп көр: бүйір беті жайылғанда ұзындығы " + TP + R_ + " (шеңбердің ұзындығы), ені " + h_ + " тіктөртбұрыш болады.",
+    p: {R: 2, h: 3}, sl: [{k: "R", min: 1, max: 3, lab: "R"}, {k: "h", min: 1, max: 4, lab: "h"}],
+    draw: p => { const u = 12, W = 2 * Math.PI * p.R * u, H = p.h * u, x0 = 150 - W / 2, y1 = 182, y0 = y1 - H, rx = p.R * u, ry = rx * .3, yb = 92, yt = yb - H;
+      let g = cylBody(150, yt, yb, rx, ry, "sh2") + halfE([150, yb], rx, ry, false, "dash") + ell([150, yt], rx, ry, "hl") + seg([150, yt], [150 + rx, yt], "ln") + dotAt([150, yt]);
+      g += rectP(x0, y0, W, H, "sh2");
+      return g + labH(150, y1 + 15, UP(2 * p.R + "π"), {}) + dimV(x0 - 6, y0, y1, p.h) + labAt([150 + rx + 8, yt], p.R, {sm: true, a: "start"}); },
+    out: p => eq(SB, TP + R_ + DOT + h_, "2π·" + p.R + "·" + p.h, piFr(2 * p.R * p.h)) + " " + approx(2 * Math.PI * p.R * p.h, 1)
+  },
+  cones: {
+    hint: "Табанның радиусын өзгертіп көр: бүйір беті жайылғанда радиусы " + l_ + " сектор болады, доғасы — " + TP + R_ + ". Ауданы " + PI + R_ + l_ + " (" + l_ + " = 5).",
+    p: {R: 3}, sl: [{k: "R", min: 1, max: 4, lab: "R"}],
+    draw: p => { const u = 13, l = 5 * u, al = 360 * p.R / 5, O = [212, 100], A = polar(O, l, -90 - al / 2), B = polar(O, l, -90 + al / 2), rx = p.R * u, ry = rx * .3, yb = 140, Tp = [70, yb - Math.sqrt(25 - p.R * p.R) * u];
+      let g = coneBody(70, yb, rx, ry, Tp, "sh2") + halfE([70, yb], rx, ry, false, "dash") + edgeLab(Tp, [70 + rx, yb], [70, yb], "5", {sm: true}, 10);
+      g += path(`M${P([O])} L${P([A])} A${l} ${l} 0 ${al > 180 ? 1 : 0} 1 ${P([B])} Z`, "sh2") + `<g class="an k">${path(`M${P([polar(O, 14, -90 - al / 2)])} A14 14 0 ${al > 180 ? 1 : 0} 1 ${P([polar(O, 14, -90 + al / 2)])}`, "aa")}</g>`;
+      return g + dotAt(O) + edgeLab(O, B, A, "5", {sm: true}, 10) + labAt(polar(O, 28, -90), fdeg(al), {sm: true}); },
+    out: p => eq(SB, PI + "·" + p.R + "·5", piFr(5 * p.R)) + " " + approx(5 * Math.PI * p.R, 1) + pn(`сектордың бұрышы 360°·${fr(p.R, "5")} = ${fdeg(72 * p.R)}`)
+  },
+  tets: {
+    hint: "Қырын өзгертіп көр: тетраэдрдің жазбасы — қабырғасы 2" + a_ + " үлкен үшбұрыш, ол 4 тең үшбұрышқа бөлінеді.",
+    p: {a: 4}, sl: [{k: "a", min: 2, max: 6, lab: "a"}],
+    draw: p => { const s = p.a * 14, yb = 100 + s * Math.sqrt(3) / 2, A = [150 - s, yb], B = [150 + s, yb], C = [150, yb - 2 * s * Math.sqrt(3) / 2], [Ma, Mb, Mc] = [mid2(B, C), mid2(C, A), mid2(A, B)];
+      return poly([A, Mc, Mb], "sh") + poly([Mc, B, Ma], "sh") + poly([Mb, Ma, C], "sh") + poly([Ma, Mb, Mc], "sh2") + labAt(add(mid2(A, Mc), [0, 13]), p.a, {sm: true}); },
+    out: p => { const k = p.a * p.a; return eq(ST, "4·" + fr(sup(p.a, 2) + "√3", "4"), k + "√3") + " " + approx(k * Math.sqrt(3), 1); }
+  },
+  frps: {
+    hint: "Жоғарғы табанның қабырғасын (" + b_ + ") өзгертіп көр: трапецияларды кезекпен төңкеріп қойсақ, табаны " + fr(P_ + " + " + p_, "2") + ", биіктігі " + l_ + " параллелограмм шығады (" + a_ + " = 4, " + l_ + " = 3).",
+    p: {b: 2}, sl: [{k: "b", min: 0, max: 4, step: .5, lab: "b"}],
+    draw: p => { const u = 15, a = 4 * u, b = p.b * u, H = 3 * u, yb = 184, yt = yb - H, x0 = 150 - (a + b);
+      let g = frustN(ANGS[4], [150, 92], 34, 10, p.b / 4, 44).g;
+      for(let i = 0; i < 4; i++){ const x = x0 + i * (a + b) / 2, up = i % 2 === 0;
+        g += poly(up ? [[x, yb], [x + a, yb], [x + (a + b) / 2, yt], [x + (a - b) / 2, yt]] : [[x + (a - b) / 2, yb], [x + (a + b) / 2, yb], [x + a, yt], [x, yt]], alt(i)); }
+      return g + dimV(x0 - 6, yt, yb, "3") + labAt([x0 + a / 2, yb + 12], "4", {sm: true}) + (p.b ? labAt([x0 + a / 2, yt - 8], fnum(p.b), {sm: true}) : ""); },
+    out: p => eq(SB, HALF + "·(16 + " + fnum(4 * p.b) + ")·3", fnum((16 + 4 * p.b) * 1.5)) + pn(p.b === 0 ? "пирамида: " + HALF + DOT + P_ + DOT + l_ : p.b === 4 ? "призма: " + P_ + DOT + l_ : eq(P_, "16") + ", " + eq(p_, fnum(4 * p.b)))
+  },
+  bdiag: {
+    hint: "Қырларын өзгертіп көр: алдымен табанның диагоналі " + eq(sup(sb("d", "1"), 2), sup(a_, 2) + " + " + sup(b_, 2)) + ", сосын тағы бір Пифагор — " + c_ + " қырымен.",
+    p: {a: 4, b: 3, c: 2}, sl: [{k: "a", min: 1, max: 6, lab: "a"}, {k: "b", min: 1, max: 4, lab: "b"}, {k: "c", min: 1, max: 5, lab: "c"}],
+    draw: p => { const {g, at} = cubesG(p.a, p.b, p.c, 20, 96, false), O = at(0, 0, 0), F = at(p.a, p.b, 0), T = at(p.a, p.b, p.c);
+      let s = g + poly([O, F, T], "sh3", {style: "stroke:none"}) + seg(O, F, "ln i") + seg(F, T, "ln") + seg(O, T, "ln o w") + ra(F, unit2(F, O), unit2(F, T), null, 7);
+      return s + labAt(add(mid2(at(0, 0, 0), at(p.a, 0, 0)), [0, 14]), p.a, {sm: true}) + labAt(add(mid2(at(p.a, 0, 0), at(p.a, p.b, 0)), [12, 6]), p.b, {sm: true, a: "start"}) + labAt(add(mid2(F, T), [8, 0]), p.c, {sm: true, a: "start"}) + labAt(add(mid2(O, T), [-6, -10]), "d", {sm: true, a: "end"}); },
+    out: p => { const d2 = p.a ** 2 + p.b ** 2 + p.c ** 2; return eq(sup(d_, 2), `${sup(p.a, 2)} + ${sup(p.b, 2)} + ${sup(p.c, 2)}`, d2) + ",&nbsp; " + d_ + " " + approx(Math.sqrt(d2), 2); }
+  },
+  sphs: {
+    hint: "Радиусты өзгертіп көр: сфераның ауданы оған сырттай сызылған цилиндрдің бүйір бетіне тең: " + eq(TP + R_ + DOT + "2" + R_, "4" + PI + sup(R_, 2)) + " (Архимед).",
+    p: {R: 3}, sl: [{k: "R", min: 2, max: 5, lab: "R"}],
+    draw: p => { const r = p.R * 16, O = [150, 100], ry = r * .26, Q = polar(O, r, -40);
+      let g = cylBody(150, O[1] - r, O[1] + r, r, ry, "sh2") + ell([150, O[1] - r], r, ry, "shl") + `<circle cx="150" cy="100" r="${r}" class="sh"/>`;
+      g += halfE(O, r, ry, true, "ln") + halfE(O, r, ry, false, "dash") + seg(O, Q, "ln") + dotAt(O);
+      return g + labAt(add(mid2(O, Q), [-7, -9]), p.R, {sm: true}); },
+    out: p => eq(S, "4" + PI + "·" + sup(p.R, 2), piFr(4 * p.R * p.R)) + " " + approx(4 * Math.PI * p.R * p.R, 1) + pn(`цилиндрдің бүйір беті 2π·${p.R}·${2 * p.R} = ${piFr(4 * p.R * p.R)}`)
+  },
+  frs: {
+    hint: "Жоғарғы табанның радиусын (" + r_ + ") өзгертіп көр: " + r_ + " = 0 болса — конус (" + PI + R_ + l_ + "), " + r_ + " = " + R_ + " болса — цилиндр (" + TP + R_ + h_ + ") (" + R_ + " = 4, " + h_ + " = 3).",
+    p: {r: 1}, sl: [{k: "r", min: 0, max: 4, step: .5, lab: "r"}],
+    draw: p => { const u = 22, R = 4 * u, ry = R * .26, yb = 166, yt = yb - 3 * u, r = p.r * u, ryt = r * .26, l = Math.hypot(3, 4 - p.r);
+      let g = frBody(150, yb, R, ry, yt, r, ryt, "sh2") + halfE([150, yb], R, ry, false, "dash") + (r ? ell([150, yt], r, ryt, "hl") : "");
+      g += seg([150, yt], [150, yb], "dash") + dotAt([150, yb]) + dotAt([150, yt]) + seg([150 + r, yt], [150 + R, yb], "ln o w");
+      return g + seg([150, yb], [150 + R, yb], "ln") + labAt([150 + R / 2, yb - 9], "4", {sm: true}) + (r ? labAt([150 + r / 2, yt - ryt - 8], fnum(p.r), {sm: true}) : "") + labAt(add(mid2([150 + r, yt], [150 + R, yb]), [12, -2]), "l", {sm: true, a: "start"}) + labAt([144, (yt + yb) / 2], "3", {sm: true, a: "end"}); },
+    out: p => { const l = Math.hypot(3, 4 - p.r);
+      return eq(l_, sq("9 + " + sup("(4 − " + fnum(p.r) + ")", 2))) + " " + approx(l, 2) + ",&nbsp; " + eq(SB, PI + "·(4 + " + fnum(p.r) + ")·" + l_) + " " + approx(Math.PI * (4 + p.r) * l, 1) + pn(p.r === 0 ? "конус: " + PI + "·4·5 = 20π" : p.r === 4 ? "цилиндр: 2π·4·3 = 24π" : ""); }
+  }
+};
+for(const f of SURF_F) if(PLAY[f.id] && !f.play) f.play = PLAY[f.id];
+
 const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h6v6H3zM9 9h6v6H9zM15 9h6v6h-6zM9 3h6v6M9 15v6h6v-6" fill="currentColor" fill-opacity=".15"/></svg>`;
 TOPICS.push({id: "surf", name: "Бет ауданы", icon: ICON, eyebrow: "Стереометрия · Бет ауданы", sym: "", F: SURF_F,
    lead: n => `${n} формула екі түбірден — призма мен пирамиданың бүйір бетінен шығады. Әдіс біреу: бетті қиып, жазықтыққа жаямыз.`,

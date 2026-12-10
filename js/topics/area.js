@@ -679,6 +679,175 @@ const AREA_F = [
   }
 ];
 
+/* ---------- «Өзің байқап көр»: интерактивтер (формулаға id бойынша қосылады) ---------- */
+const U = 20, gcd = (p, q) => q ? gcd(q, p % q) : p;
+/* x0, y0 бұрышынан басталатын w × h торы (бірлік шаршылар) */
+const gridG = (x0, y0, w, h, u) => { let g = ""; for(let i = 1; i < w; i++) g += seg([x0 + i * u, y0], [x0 + i * u, y0 + h * u], "grid"); for(let j = 1; j < h; j++) g += seg([x0, y0 + j * u], [x0 + w * u, y0 + j * u], "grid"); return g; };
+/* көпбұрыштың суреттегі ауданы, бірлік шаршымен (u px) */
+const uA = (V, u = U) => polyArea(V) / (u * u);
+/* табанның сызығы биіктіктің табанына жетпесе — үзік сызықпен созамыз */
+const baseExt = (x0, x1, xf, y) => xf < x0 ? seg([xf - 6, y], [x0, y], "dash") : xf > x1 ? seg([x1, y], [xf + 6, y], "dash") : "";
+/* α бұрыштың белгісі O-да: −90°-қа симметриялы, 180°-тан үлкен болса да */
+function arcMark(O, r, al, s){
+  const a0 = -90 - al / 2, a1 = -90 + al / 2, P0 = polar(O, r, a0), P1 = polar(O, r, a1);
+  return `<g class="an o">${path(`M${P([O])} L${P([P0])} A${r} ${r} 0 ${al > 180 ? 1 : 0} 1 ${P([P1])} Z`, "af")}${path(`M${P([P0])} A${r} ${r} 0 ${al > 180 ? 1 : 0} 1 ${P([P1])}`, "aa")}${labAt(polar(O, r + 13, -90), s)}</g>`;
+}
+const triIn = V => { const [A, B, C] = V, a = len2(B, C), b = len2(C, A), c = len2(A, B), s = a + b + c; return {I: [(a * A[0] + b * B[0] + c * C[0]) / s, (a * A[1] + b * B[1] + c * C[1]) / s], r: 2 * polyArea(V) / s, a, b, c}; };
+const PLAY = {
+  rect: {
+    hint: "Қабырғаларын өзгертіп көр: бірлік шаршылардың саны әрдайым " + a_ + DOT + b_ + ".",
+    p: {a: 5, b: 3}, sl: [{k: "a", min: 1, max: 10, lab: "a"}, {k: "b", min: 1, max: 6, lab: "b"}],
+    draw: p => { const u = 22, x0 = 150 - p.a * u / 2, y0 = 92 - p.b * u / 2;
+      return `<rect x="${x0}" y="${y0}" width="${p.a * u}" height="${p.b * u}" class="sh"/>` + gridG(x0, y0, p.a, p.b, u) + labAt([150, y0 + p.b * u + 14], p.a) + labAt([x0 - 12, 92], p.b); },
+    out: p => eq(S, p.a + "·" + p.b, p.a * p.b) + `<span class="pn">${p.b} қатар, әр қатарда ${p.a} шаршы</span>`
+  },
+  square: {
+    hint: "Қабырғаны өзгертіп көр: " + sup(a_, 2) + " мен " + fr(sup(d_, 2), "2") + " әрдайым тең, себебі " + eq(sup(d_, 2), "2" + sup(a_, 2)) + ".",
+    p: {a: 4}, sl: [{k: "a", min: 1, max: 8, lab: "a"}],
+    draw: p => { const u = 18, w = p.a * u, x0 = 150 - w / 2, y0 = 94 - w / 2, A = [x0, y0 + w], C = [x0 + w, y0];
+      return `<rect x="${x0}" y="${y0}" width="${w}" height="${w}" class="sh"/>` + gridG(x0, y0, p.a, p.a, u) + seg(A, C, "ln o w") + labAt([150, y0 + w + 14], p.a) + (p.a > 1 ? labAt(add(mid2(A, C), [-9, -9]), "d", {sm: true}) : ""); },
+    out: p => eq(S, sup(p.a, 2), p.a * p.a) + ",&nbsp; " + eq(sup(d_, 2), "2·" + p.a * p.a, 2 * p.a * p.a) + ",&nbsp; " + eq(fr(sup(d_, 2), "2"), p.a * p.a)
+  },
+  rhombus: {
+    hint: "Диагональдарды өзгертіп көр: ромб әрдайым қабырғалары " + d1_ + " мен " + d2_ + " тіктөртбұрыштың жартысы.",
+    p: {d1: 8, d2: 5}, sl: [{k: "d1", min: 2, max: 12, lab: "d<sub>1</sub>"}, {k: "d2", min: 2, max: 8, lab: "d<sub>2</sub>"}],
+    draw: p => { const u = 18, w = p.d1 * u, h = p.d2 * u, x0 = 150 - w / 2, y0 = 94 - h / 2, V = [[x0, 94], [150, y0], [x0 + w, 94], [150, y0 + h]];
+      let g = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" class="dash"/>`;
+      [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].forEach((c, i) => { g += poly([c, V[i], V[(i + 1) % 4]], "sh2"); });
+      return g + poly(V, "sh") + seg(V[0], V[2], "ln") + seg(V[1], V[3], "ln") + labAt([150, y0 + h + 14], p.d1) + labAt([x0 - 12, 94], p.d2); },
+    out: p => eq(S, HALF + "·" + p.d1 + "·" + p.d2, fnum(p.d1 * p.d2 / 2)) + `<span class="pn">тіктөртбұрыш ${p.d1}·${p.d2} = ${p.d1 * p.d2}, ромб — оның жартысы</span>`
+  },
+  par: {
+    hint: "Жоғарғы төбені жылжытып көр: параллелограмм қисайса да, " + a_ + " мен " + h_ + " өзгермесе — аудан өзгермейді.",
+    p: {a: 6, h: 4, s: 2}, sl: [{k: "a", min: 2, max: 8, lab: "a"}],
+    drag: [{at: p => [50 + p.s * U, 170 - p.h * U], set: (p, x, y) => { p.s = clamp(Math.round((x - 50) / U * 2) / 2, -1.5, 11 - p.a); p.h = clamp(Math.round((170 - y) / U), 1, 7); }}],
+    draw: p => { p.s = Math.min(p.s, 11 - p.a); const x0 = 50, yb = 170, A = [x0, yb], B = [x0 + p.a * U, yb], D = [x0 + p.s * U, yb - p.h * U], C = add(D, [p.a * U, 0]), H = [D[0], yb];
+      let g = `<rect x="${x0}" y="${D[1]}" width="${p.a * U}" height="${p.h * U}" class="dash"/>` + poly([A, B, C, D], "sh");
+      g += baseExt(x0, B[0], D[0], yb) + seg(D, H, "dash") + ra(H, [D[0] < x0 ? -1 : 1, 0], [0, -1], null, 7);
+      return g + labAt([x0 + p.a * U / 2, yb + 14], p.a) + labAt([D[0] + (p.s < 0 ? -10 : 10), yb - p.h * U / 2], p.h, {sm: true}); },
+    out: p => eq(S, p.a + "·" + p.h, p.a * p.h) + `<span class="pn">бүйір қабырғасы ${b_} ${approx(Math.hypot(p.s, p.h), 1)} — ауданға әсер етпейді</span>`
+  },
+  circle: {
+    hint: "Бөліктер санын көбейтіп көр: секторлардан құралған пішін биіктігі " + R_ + ", ені " + PI + R_ + " тіктөртбұрышқа жақындайды.",
+    p: {n: 8}, sl: [{k: "n", min: 4, max: 40, step: 2, lab: "n"}],
+    draw: p => { const n = p.n, R = 38, O = [56, 100], w = 2 * Math.PI * R / n, hx = R * Math.sin(Math.PI / n), hy = R * Math.cos(Math.PI / n), x0 = 122, yb = 100 + R / 2, yt = yb - R;
+      let g = "";
+      for(let i = 0; i < n; i++){
+        const a0 = -90 + 360 * i / n, a1 = a0 + 360 / n, cl = i % 2 ? "sh2" : "sh";
+        g += path(`M${P([O])} L${P([polar(O, R, a0)])} A${R} ${R} 0 0 1 ${P([polar(O, R, a1)])} Z`, cl);
+        const k = Math.floor(i / 2), up = i % 2 === 0, ax = x0 + k * w + (up ? 0 : w / 2) + w / 2, ay = up ? yb : yt, sY = up ? -1 : 1;
+        g += path(`M${f2(ax)} ${f2(ay)} L${f2(ax - hx)} ${f2(ay + sY * hy)} A${R} ${R} 0 0 ${up ? 1 : 0} ${f2(ax + hx)} ${f2(ay + sY * hy)} Z`, cl);
+      }
+      return g + labAt([x0 + Math.PI * R / 2 + w / 4, yt - 22], "πR", {sm: true}) + labAt([x0 - 4, 100], "R", {sm: true, a: "end"}); },
+    out: p => eq(S, PI + R_ + DOT + R_, PI + sup(R_, 2)) + `<span class="pn">${p.n} сектор${p.n >= 24 ? ": пішін тіктөртбұрыштан айырылмайды" : ""}</span>`
+  },
+  tri: {
+    hint: "Үшбұрыштың төбесін жылжытып көр: табаны мен биіктігі өзгермесе — аудан өзгермейді. Үшбұрыш — " + a_ + " × " + h_ + " тіктөртбұрыштың жартысы.",
+    p: {a: 7, h: 5, x: 2}, sl: [{k: "a", min: 2, max: 10, lab: "a"}],
+    drag: [{at: p => [60 + p.x * U, 172 - p.h * U], set: (p, x, y) => { p.x = clamp(Math.round((x - 60) / U * 2) / 2, -2, 11); p.h = clamp(Math.round((172 - y) / U), 1, 7); }}],
+    draw: p => { const x0 = 60, yb = 172, A = [x0, yb], B = [x0 + p.a * U, yb], C = [x0 + p.x * U, yb - p.h * U], H = [C[0], yb];
+      let g = `<rect x="${x0}" y="${C[1]}" width="${p.a * U}" height="${p.h * U}" class="dash"/>` + poly([A, B, C], "sh") + baseExt(x0, B[0], C[0], yb) + seg(C, H, "dash") + ra(H, [C[0] < x0 ? -1 : 1, 0], [0, -1], null, 7);
+      return g + labAt([x0 + p.a * U / 2, yb + 14], p.a) + labAt([C[0] + (C[0] > B[0] || (C[0] >= x0 && C[0] - x0 < B[0] - C[0]) ? 10 : -10), yb - p.h * U / 2], p.h, {sm: true}); },
+    out: p => eq(S, HALF + "·" + p.a + "·" + p.h, fnum(p.a * p.h / 2)) + `<span class="pn">тіктөртбұрыш ${p.a}·${p.h} = ${p.a * p.h}, үшбұрыш — жартысы</span>`
+  },
+  pars: {
+    hint: "Бұрышты өзгертіп көр: " + h_ + " = " + b_ + DOT + SIN(al_) + ". Аудан " + al_ + " = 90°-та ең үлкен, ал " + al_ + " мен 180° − " + al_ + " бірдей аудан береді.",
+    p: {al: 60}, sl: [{k: "al", min: 20, max: 160, step: 5, lab: "α"}],
+    draw: p => { const u = 22, a = 6, b = 4, c = Math.cos(p.al * D2R), s = Math.sin(p.al * D2R), W = a * u + Math.abs(b * u * c), x0 = 150 - W / 2 + (c < 0 ? -b * u * c : 0), yb = 160;
+      const A = [x0, yb], B = [x0 + a * u, yb], D = [x0 + b * u * c, yb - b * u * s], C = add(D, [a * u, 0]), H = [D[0], yb], G = cent([A, B, C, D]);
+      let g = poly([A, B, C, D], "sh") + baseExt(x0, B[0], D[0], yb) + seg(D, H, "dash") + (p.al !== 90 ? ra(H, [c < 0 ? -1 : 1, 0], [0, -1], null, 7) : "");
+      return g + angMark(A, B, D, 20, "o", "α", null, 34) + edgeLab(A, B, G, "6") + edgeLab(D, C, G, "6") + edgeLab(B, C, G, "4"); },
+    out: p => eq(S, "6·4·" + SIN(p.al + "°")) + " " + approx(24 * Math.sin(p.al * D2R), 1) + `<span class="pn">${h_} = 4·${SIN(p.al + "°")} ${approx(4 * Math.sin(p.al * D2R), 1)}</span>`
+  },
+  sector: {
+    hint: "Бұрышты өзгертіп көр: сектор — дөңгелектің " + fr(al_, "360°") + " бөлігі. " + al_ + " = 360° болса — тұтас дөңгелек.",
+    p: {al: 120}, sl: [{k: "al", min: 10, max: 360, step: 10, lab: "α"}],
+    draw: p => { const O = [150, 100], R = 76, A = polar(O, R, -90 - p.al / 2), B = polar(O, R, -90 + p.al / 2);
+      let g = `<circle cx="150" cy="100" r="${R}" class="shl"/>`;
+      g += p.al >= 360 ? `<circle cx="150" cy="100" r="${R}" class="sh2"/>` : path(`M${P([O])} L${P([A])} A${R} ${R} 0 ${p.al > 180 ? 1 : 0} 1 ${P([B])} Z`, "sh2");
+      g += p.al < 360 ? arcMark(O, 16, p.al, "α") : "";
+      return g + seg(O, polar(O, R, 180), "ln") + dotAt(O) + labAt([O[0] - R / 2, O[1] + 12], "4", {sm: true}); },
+    out: p => { const k = gcd(p.al, 360); return eq(S, PI + "·" + sup("4", 2) + "·" + fr(p.al + "°", "360°")) + " " + approx(16 * Math.PI * p.al / 360, 1) + `<span class="pn">дөңгелектің ${p.al >= 360 ? "бәрі" : (p.al / k) + "/" + (360 / k) + " бөлігі"}</span>`; }
+  },
+  trap: {
+    hint: "Табандарын өзгертіп көр: " + b_ + " = 0 болса — үшбұрыш (" + HALF + a_ + h_ + "), " + b_ + " = " + a_ + " болса — параллелограмм (" + a_ + h_ + "). Формула екеуін де қамтиды.",
+    p: {a: 9, b: 5, h: 4}, sl: [{k: "a", min: 3, max: 12, lab: "a"}, {k: "b", min: 0, max: 12, lab: "b"}, {k: "h", min: 2, max: 6, lab: "h"}],
+    draw: p => { const u = 18, o = (p.a - p.b) / 2 - 1, x1 = Math.min(0, o), x2 = Math.max(p.a, o + p.b), x0 = 150 - (x1 + x2) * u / 2, yb = 160, yt = yb - p.h * u;
+      const A = [x0, yb], B = [x0 + p.a * u, yb], C = [x0 + (o + p.b) * u, yt], D = [x0 + o * u, yt], M1 = mid2(A, D), M2 = mid2(B, C);
+      /* биіктік — фигураның сол жағында, өлшем сызығы ретінде */
+      const xl = Math.min(A[0], D[0]) - 14;
+      let g = poly(p.b ? [A, B, C, D] : [A, B, D], "sh") + seg(M1, M2, "dash") + seg([xl, yt], [xl, yb], "dash") + seg([xl - 4, yt], [xl + 4, yt], "ln") + seg([xl - 4, yb], [xl + 4, yb], "ln");
+      g += labAt([(A[0] + B[0]) / 2, yb + 14], p.a) + (p.b ? labAt([(C[0] + D[0]) / 2, yt - 10], p.b) : "") + labAt([xl - 6, (yt + yb) / 2], p.h, {sm: true, a: "end"});
+      return g + labAt(add(M2, [7, 0]), fnum((p.a + p.b) / 2), {sm: true, a: "start"}); },
+    out: p => eq(S, fr(p.a + " + " + p.b, "2") + "·" + p.h, fnum((p.a + p.b) * p.h / 2)) + `<span class="pn">${p.b === 0 ? "үшбұрыш: " + HALF + "·" + p.a + "·" + p.h : p.a === p.b ? "параллелограмм: " + p.a + "·" + p.h : "орта сызығы " + fnum((p.a + p.b) / 2) + " (үзік сызық)"}</span>`
+  },
+  equi: {
+    hint: "Қабырғаны өзгертіп көр: биіктік " + eq(h_, fr(a_ + sq("3"), "2")) + ", аудан " + eq(S, HALF + a_ + h_) + ".",
+    p: {a: 6}, sl: [{k: "a", min: 2, max: 10, lab: "a"}],
+    draw: p => { const u = 17, w = p.a * u, yb = 176, A = [150 - w / 2, yb], B = [150 + w / 2, yb], C = [150, yb - w * Math.sqrt(3) / 2], M = [150, yb];
+      return poly([A, B, C], "sh") + poly([A, M, C], "sh2") + seg(C, M, "dash") + ra(M, [1, 0], [0, -1], null, 7) + labAt([150, yb + 14], p.a) + labAt(add(mid2(A, C), [-10, -4]), p.a, {sm: true, a: "end"}) + labAt([156, (C[1] + yb) / 2], "h", {sm: true, a: "start"}); },
+    out: p => { const k = p.a * p.a, S0 = k % 4 ? fr(k + "√3", "4") : (k / 4 === 1 ? "" : k / 4) + "√3";
+      return eq(h_, fr(p.a + "√3", "2")) + " " + approx(p.a * Math.sqrt(3) / 2, 1) + ",&nbsp; " + eq(S, fr(sup(p.a, 2) + "√3", "4"), S0) + " " + approx(k * Math.sqrt(3) / 4, 1); }
+  },
+  sine: {
+    hint: "Төбені шеңбердің бойымен жылжытып көр: " + b_ + " өзгермейді, ал биіктік " + eq(h_, b_ + DOT + SIN(ga_)) + ". Аудан " + ga_ + " = 90°-та ең үлкен.",
+    p: {g: 55},
+    drag: [{at: p => polar([110, 168], 100, -p.g), set: (p, x, y) => { p.g = Math.round(upAng([110, 168], x, y, 5, 175)); }}],
+    draw: p => { const C = [110, 168], B = [270, 168], A = polar(C, 100, -p.g), H = [A[0], 168];
+      let g = path(`M10 168 A100 100 0 0 1 210 168`, "grid") + poly([C, B, A], "sh") + baseExt(C[0], B[0], A[0], 168) + seg(A, H, "dash") + (p.g !== 90 ? ra(H, [A[0] < C[0] ? -1 : 1, 0], [0, -1], null, 7) : "");
+      return g + angMark(C, B, A, 18, "o", "γ", null, 31) + labAt([190, 182], "8") + edgeLab(C, A, B, "5"); },
+    out: p => eq(S, HALF + "·8·5·" + SIN(p.g + "°")) + " " + approx(20 * Math.sin(p.g * D2R), 1) + `<span class="pn">${h_} = 5·${SIN(p.g + "°")} ${approx(5 * Math.sin(p.g * D2R), 1)}</span>`
+  },
+  inr: {
+    hint: "Төбелерді жылжытып көр: үшбұрыш өзгерсе де, " + p_ + DOT + r_ + " әрдайым суреттегі ауданға тең.",
+    p: {V: [[40, 172], [268, 172], [118, 34]]},
+    drag: [0, 1, 2].map(i => ({at: p => p.V[i], set: (p, x, y) => { const V = p.V.slice(); V[i] = [clamp(Math.round(x), 16, 284), clamp(Math.round(y), 16, 184)]; if(polyArea(V) > 1600) p.V = V; }})),
+    draw: p => { const V = p.V, {I, r} = triIn(V), G = cent(V), F = V.map((q, i) => foot2(I, q, V[(i + 1) % 3]));
+      let g = poly([I, V[0], V[1]], "hl") + poly([I, V[1], V[2]], "sh2") + poly([I, V[2], V[0]], "sh3") + `<circle cx="${f2(I[0])}" cy="${f2(I[1])}" r="${f2(r)}" class="ring0"/>`;
+      F.forEach((q, i) => { g += seg(I, q, "dash") + ra(q, unit2(q, V[i]), unit2(q, I), null, 6); });
+      return g + dotAt(I) + V.map((q, i) => edgeLab(q, V[(i + 1) % 3], G, fnum(len2(q, V[(i + 1) % 3]) / U), {sm: true}, 12)).join(""); },
+    out: p => { const {r, a, b, c} = triIn(p.V), pp = (a + b + c) / 2 / U;
+      return eq(p_, fnum(pp)) + ",&nbsp; " + eq(r_, fnum(r / U)) + ",&nbsp; " + p_ + DOT + r_ + " " + approx(pp * r / U, 1) + `<span class="pn">суреттегі аудан ${approx(uA(p.V), 1)}</span>`; }
+  },
+  segm: {
+    hint: "Бұрышты өзгертіп көр: сегмент = сектор − үшбұрыш. " + al_ + " > 180° болса, " + SIN(al_) + " < 0 — үшбұрыш алынбай, қосылады.",
+    p: {al: 100}, sl: [{k: "al", min: 10, max: 350, step: 10, lab: "α"}],
+    draw: p => { const O = [150, 104], R = 80, A = polar(O, R, -90 - p.al / 2), B = polar(O, R, -90 + p.al / 2);
+      let g = `<circle cx="150" cy="104" r="${R}" class="shl"/>` + path(`M${P([A])} A${R} ${R} 0 ${p.al > 180 ? 1 : 0} 1 ${P([B])} Z`, "sh2") + poly([O, A, B], "sh3");
+      return g + seg(O, A, "ln") + seg(O, B, "ln") + arcMark(O, 15, p.al, "α") + dotAt(O) + edgeLab(O, B, A, "4", {sm: true}, 11); },
+    out: p => { const s1 = 16 * Math.PI * p.al / 360, s2 = 8 * Math.sin(p.al * D2R);
+      return eq(S, PI + "·16·" + fr(p.al + "°", "360°") + " − " + HALF + "·16·" + SIN(p.al + "°")) + " " + approx(s1 - s2, 1) + `<span class="pn">сектор ${approx(s1, 1).slice(2)}, үшбұрыш ${approx(s2, 1).slice(2)}</span>`; }
+  },
+  hexa: {
+    hint: "Қабырғаны өзгертіп көр: дұрыс алтыбұрыш әрдайым қабырғасы " + a_ + " алты теңқабырғалы үшбұрыштан тұрады.",
+    p: {a: 4}, sl: [{k: "a", min: 2, max: 8, lab: "a"}],
+    draw: p => { const O = [150, 100], R = p.a * 11, V = ngon(O, R, 6, 0);
+      let g = V.map((q, i) => poly([O, q, V[(i + 1) % 6]], i % 2 ? "sh2" : "sh")).join("");
+      return g + dotAt(O) + labAt(add(mid2(V[1], V[2]), [0, 15]), p.a); },
+    out: p => { const k = 3 * p.a * p.a; return eq(S, "6·" + fr(sup(p.a, 2) + "√3", "4"), k % 2 ? fr(k + "√3", "2") : (k / 2) + "√3") + " " + approx(k * Math.sqrt(3) / 2, 1); }
+  },
+  quadd: {
+    hint: "Диагональдардың қиылысу нүктесін (" + x_ + ") жылжытып көр: " + d1_ + ", " + d2_ + " және " + ph_ + " өзгермесе — аудан өзгермейді.",
+    p: {ph: 60, x: 3}, sl: [{k: "ph", min: 25, max: 155, step: 5, lab: "φ"}, {k: "x", min: 1, max: 7, lab: "x"}],
+    draw: p => { const A = [70, 112], C = [230, 112], O = [70 + p.x * U, 112], e = [Math.cos(p.ph * D2R), -Math.sin(p.ph * D2R)], D = add(O, e, 4 * U), B = add(O, e, -2 * U);
+      let g = poly([A, B, C, D], "sh") + seg(A, C, "ln") + seg(B, D, "ln") + angMark(O, C, D, 15, "o", "φ", null, 27) + dotAt(O);
+      return g + labAt([(A[0] + O[0]) / 2, 126], "x", {sm: true}) + labAt([C[0] + 12, 112], "8", {sm: true, a: "start"}) + labAt(add(D, e, 10), "6", {sm: true}); },
+    out: p => { const O = [70 + p.x * U, 112], e = [Math.cos(p.ph * D2R), -Math.sin(p.ph * D2R)];
+      return eq(S, HALF + "·8·6·" + SIN(p.ph + "°")) + " " + approx(24 * Math.sin(p.ph * D2R), 1) + `<span class="pn">суреттегі аудан ${approx(uA([[70, 112], add(O, e, -2 * U), [230, 112], add(O, e, 4 * U)]), 1)}</span>`; }
+  },
+  sabc: {
+    hint: "Төбелерді шеңбердің бойымен жылжытып көр: " + fr(a_ + b_ + c_, "4" + R_) + " әрдайым суреттегі ауданға тең (" + R_ + " = 4).",
+    p: {t: [160, 280, 385]},
+    drag: [0, 1, 2].map(i => ({at: p => polar([150, 100], 76, p.t[i]), set: (p, x, y) => ringSet(p, i, x, y, [150, 100], 24, 300)})),
+    draw: p => { const O = [150, 100], V = p.t.map(x => polar(O, 76, x)), T = p.t.concat(p.t[0] + 360);
+      let g = `<circle cx="150" cy="100" r="76" class="ring0"/>` + poly(V, "sh") + seg(O, V[0], "dash") + dotAt(O) + labAt(add(mid2(O, V[0]), [0, -9]), "4", {sm: true});
+      return g + V.map((q, i) => labAt(polar(O, 90, (T[i] + T[i + 1]) / 2), fnum(len2(q, V[(i + 1) % 3]) / 19), {sm: true})).join(""); },
+    out: p => { const V = p.t.map(x => polar([150, 100], 76, x)), sd = V.map((q, i) => len2(q, V[(i + 1) % 3]) / 19);
+      return eq(S, fr(sd.map(fnum).join("·"), "4·4")) + " " + approx(sd[0] * sd[1] * sd[2] / 16, 1) + `<span class="pn">суреттегі аудан ${approx(polyArea(V) / 361, 1)}</span>`; }
+  }
+};
+for(const f of AREA_F) if(PLAY[f.id] && !f.play) f.play = PLAY[f.id];
+
 const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 18.5 8.5 5.5h12l-5 13z" fill="currentColor" fill-opacity=".2"/></svg>`;
 TOPICS.push({id: "area", name: "Аудан", icon: ICON, eyebrow: "Планиметрия · Аудан", sym: S, F: AREA_F,
    lead: n => `${n} формула бір түбірден — тіктөртбұрыштан шығады. Жаттамаймыз — шығарып аламыз, сосын аралықпен еске түсіреміз.`,
