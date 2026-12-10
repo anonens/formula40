@@ -29,6 +29,7 @@
     </a>
     <div class="navtitle" aria-hidden="true">Формулалар</div>
     <div class="brandr">
+      <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Дыбысты өшіру" title="Дыбыс"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="snd-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       <button class="stk" id="stk" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="stkpop" aria-label="Күн сайынғы от"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.2c.3 2.6 1.9 4.3 3.4 6 1.5 1.7 2.9 3.4 2.9 6.2a6.9 6.9 0 0 1-13.8 0c0-2.6 1.2-4.6 3-6.1.1 1.6.8 2.9 2 3.6-.2-3.5.6-6.6 2.5-9.7z"/></svg><b>0</b></button>
       <a class="drawlink" href="https://geometry-wheat.vercel.app/" target="_blank" rel="noopener" aria-label="Фигура салу — Геометрия шеберханасы (жаңа бетте ашылады)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 12 5l8 15z"/><path d="M8.2 12.2h7.6"/><circle cx="12" cy="5" r="1.4" fill="currentColor"/></svg>
@@ -56,6 +57,7 @@
     <div class="stats">
       <h2 id="sumtitle">Меңгерілді: 0 / 11</h2>
       <p id="sumsub">Формуланы ашып, шығарылуын көр — жаттауға қосылады.</p>
+      <div class="summission" id="summission"></div>
     </div>
     <button class="btn" id="sumbtn" type="button">Бастау</button>
   </section>
@@ -93,9 +95,10 @@
       <li><b>Неге?</b> Шығарылудың әр қадамында қай теоремаға сүйенгенін өзің таңдайсың.</li>
       <li><b>Өзің байқап көр.</b> Нүктені сүйреп, санды өзгертіп, формуланың кез келген фигурада орындалатынын көресің.</li>
       <li><b>Аралықпен қайталау.</b> 1 → 3 → 7 → 21 күн. Формула үш түрлі күні дұрыс еске түссе — меңгерілді.</li>
-      <li><b>Ақ парақ.</b> 3 минут ішінде есте қалғанның бәрін қағазға жазып, сосын салыстырасың.</li>
-      <li><b>Күн сайынғы от.</b> Күніне бір карта не 5 тест сұрағы жеткілікті — аз, бірақ күн сайын. Бір күн өткізсең, мұздату сақтайды.</li>
-      <li><b>Аралас тест.</b> Тақырыптар араласып келеді, кейде «қай формула керек?» деп сұралады. Уақыт шектелмейді.</li>
+      <li><b>Құрастыр және Ақ парақ.</b> Бөлшектерден формуланы өзің құрастырасың, немесе 3 минутта есте қалғанын қағазға түсіріп салыстырасың.</li>
+      <li><b>Қателер қоймасы.</b> Тестте қателескен формулалар жеке жиналады — 2 рет қатарынан дұрыс шешсең ғана босатылады.</li>
+      <li><b>Күн сайынғы от пен миссия.</b> Күнделікті шағын мақсаттарды орындасаң, от жанып тұрады. Бір күн өткізсең, мұздату сақтайды.</li>
+      <li><b>Аралас тест және Босс-сынақ.</b> Тақырыптар араласып келеді, қаралама тақта мен калькулятор қол астында.</li>
     </ul>
   </section>
 
@@ -117,6 +120,7 @@
 <script src="/js/topics/surface.js"></script>
 <script src="/js/topics/space.js"></script>
 <script src="/js/mascot.js"></script>
+<script src="/js/extras.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

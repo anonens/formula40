@@ -18,10 +18,15 @@ const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.g
 const KEY = "f40-progress-v1";
 /* ST: cards — жаттаудағы формулалар; qz — тест нәтижелері ("area", аралас тест — "area-mix");
    pre — алдын ала сынақ (1 — тапты, 0 — қателесті, −1 — өткізіп жіберді); ak — Ақ парақтың соңғы нәтижесі */
-let ST = {v: 1, cards: {}, qz: {}, pre: {}, ak: {}, streak: null};
+let ST = {v: 1, cards: {}, qz: {}, pre: {}, ak: {}, streak: null, mistakes: {}, mission: null, sound: true};
 try{ const raw = localStorage.getItem(KEY); if(raw){ const o = JSON.parse(raw); if(o && o.cards) ST = Object.assign(ST, o); } }catch(e){}
 /* ескі сақталымда жаңа өрістер жоқ — бос нысанмен толтырамыз (форматы сол күйі, v: 1) */
-for(const k of ["cards", "qz", "pre", "ak"]) if(!ST[k] || typeof ST[k] !== "object") ST[k] = {};
+for(const k of ["cards", "qz", "pre", "ak", "mistakes"]) if(!ST[k] || typeof ST[k] !== "object") ST[k] = {};
+if(typeof ST.sound !== "boolean") ST.sound = true;
+{
+  const ms = ST.mission && typeof ST.mission === "object" ? ST.mission : {};
+  ST.mission = {d: Number.isFinite(ms.d) ? ms.d : -1, open: Number.isFinite(ms.open) ? ms.open : 0, cards: Number.isFinite(ms.cards) ? ms.cards : 0, quiz: Number.isFinite(ms.quiz) ? ms.quiz : 0};
+}
 /* «От» (streak) — кейін қосылған өріс: ескі сақталымда жоқ, бұзылған мәндерін де бастапқы күйге келтіреміз */
 {
   const s = ST.streak && typeof ST.streak === "object" ? ST.streak : {}, num = (x, d) => Number.isFinite(x) ? x : d, arr = x => Array.isArray(x) ? x.filter(Number.isFinite) : [];
@@ -68,11 +73,41 @@ function stkDay(){ const s = ST.streak, t = today(); if(s.d !== t){ s.d = t; s.c
 const stkDone = () => ST.streak.last === today();
 /* қазір көрсетілетін серия: бүгін не кеше белсенді болса — сақталады; бір күн өткізілсе, мұздату бар болса — сақталады */
 function stkCur(){ const s = ST.streak, t = today(); return s.last >= t - 1 || (s.last === t - 2 && s.fz > 0) ? s.n : 0; }
+function missionDay(){
+  const m = ST.mission, t = today();
+  if(m.d !== t){ m.d = t; m.open = 0; m.cards = 0; m.quiz = 0; }
+  return m;
+}
+function missionStats(){
+  const m = missionDay();
+  const tasks = [
+    {label: "1 формула ашып, шығарылуын көр", cur: Math.min(1, m.open), goal: 1},
+    {label: "3 карта немесе формула құрастыр", cur: Math.min(3, m.cards), goal: 3},
+    {label: "5 тест сұрағына жауап бер", cur: Math.min(5, m.quiz), goal: 5}
+  ];
+  return {tasks, done: tasks.filter(x => x.cur >= x.goal).length};
+}
+const vaultIds = () => Object.keys(ST.mistakes).filter(id => !!BY[id]);
+function recordMistake(id){
+  if(!BY[id]) return;
+  const prev = ST.mistakes[id];
+  ST.mistakes[id] = {hits: 0, misses: (prev && prev.misses ? prev.misses : 0) + 1, last: today()};
+}
+function recordVaultHit(id){
+  const v = ST.mistakes[id];
+  if(!v) return null;
+  v.hits = (v.hits || 0) + 1;
+  if(v.hits >= 2){ delete ST.mistakes[id]; return "cleared"; }
+  return "progress";
+}
 function activity(kind){
-  const s = stkDay();
-  if(kind === "card") s.c++; else if(kind === "quiz") s.q++;
+  const s = stkDay(), ms = missionDay();
+  if(kind === "open") ms.open++;
+  else if(kind === "card"){ s.c++; ms.cards++; }
+  else if(kind === "quiz"){ s.q++; ms.quiz++; }
+  else if(kind === "ak"){ ms.cards++; }
   if(!stkDone() && (kind === "ak" || s.c >= 1 || s.q >= STK_Q)) closeDay();
-  save(); paintStreak();
+  save(); paintStreak(); paintSummary();
 }
 /* бүгінгі от жанды */
 function closeDay(){
@@ -111,9 +146,16 @@ function paintStkPop(){
   }).join("");
   const goal = on ? "Бүгінгі от жанды. Ертең тағы кездесейік!"
     : `От жағу үшін бүгін бір карта қайтала немесе тестте ${STK_Q} сұраққа жауап бер${s.q ? ` (қазір ${s.q} / ${STK_Q})` : ""}. Ақ парақ та есептеледі.`;
+  const ms = missionStats();
+  const totalAll = Object.keys(BY).length, masteredAll = Object.keys(BY).filter(mastered).length;
   $("#stkpop").innerHTML = `<div class="sth"><span class="fl${on ? " on" : ""}" aria-hidden="true">${ICON_FLAME}</span>
       <div><h2 id="stk-h">${n ? `${n} күн қатарынан` : "От әлі жанбады"}</h2><span>${s.best ? `Ең ұзын серия: ${s.best} күн` : "Күн сайын аздап оқысаң, от жанып тұрады"}</span></div></div>
     <ul class="week" aria-label="Осы апта">${week}</ul>
+    <div class="mission">
+      <h3><span>Бүгінгі миссия</span><small>${ms.done} / 3</small></h3>
+      <ul>${ms.tasks.map(t => `<li class="${t.cur >= t.goal ? "on" : ""}"><i>${t.cur >= t.goal ? "✓" : ""}</i><span>${t.label}</span><small>${t.cur}/${t.goal}</small></li>`).join("")}</ul>
+      <div class="overall-bar"><span>Жалпы ҰБТ дайындығы</span><b>${masteredAll} / ${totalAll} формула</b></div>
+    </div>
     <p>${goal}</p>
     <p class="fz"><span class="fzi" aria-hidden="true">${ICON_SNOW}</span><span>Мұздату: <b>${s.fz}</b> / ${STK_FZ}. Бір күн өткізіп алсаң, серия үзілмейді. 7 күн қатарынан оқысаң, тағы біреу беріледі.</span></p>`;
 }
@@ -177,7 +219,7 @@ function renderTopics(){
 function setTopic(id, silent){
   T = TOPICS.find(t => t.id === id) || TOPICS[0];
   F = T.F; LVL = T.LVL;
-  PR = null; QZ.active = false; stopAk();
+  PR = null; BD = null; QZ.active = false; stopQzTimer(); stopAk();
   $("#eyebrow").textContent = T.eyebrow;
   $(".navtitle").textContent = T.name;
   $("#lead").textContent = T.lead(F.length);
@@ -208,6 +250,15 @@ function paintSummary(){
     const next = Math.min(...F.filter(f => inDeck(f.id)).map(f => ST.cards[f.id].due)) - today();
     $("#sumsub").textContent = `Бүгінге бітті. Келесі қайталау — ${dayWord(next)}. Жаттауда ${deck} формула.`;
     b.textContent = "Тест"; b.dataset.go = "quiz";
+  }
+  const sm = $("#summission");
+  if(sm){
+    const ms = missionStats(), totalAll = Object.keys(BY).length, masteredAll = Object.keys(BY).filter(mastered).length, vk = vaultIds().length;
+    sm.innerHTML = `<span class="mpill${ms.done === 3 ? " done" : ""}">Миссия: ${ms.done}/3</span>` +
+      `<span class="mpill">Барлығы: ${masteredAll}/${totalAll}</span>` +
+      (vk ? `<button type="button" class="mpill warn" id="sm-vault" style="border:0">Қателер: ${vk}</button>` : "");
+    const sv = $("#sm-vault", sm);
+    if(sv) sv.addEventListener("click", () => { setView("quiz"); startQuiz("mistakes"); });
   }
 }
 $("#sumbtn").addEventListener("click", e => {
@@ -371,6 +422,7 @@ function openSheet(id, fromHash){
   requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add("on"); scrim.classList.add("on"); }));
   document.body.style.overflow = "hidden";
   sheet.scrollTop = 0;
+  activity("open");
   paintStep(true);
   fitSheet();
   paintAdd();
@@ -573,6 +625,7 @@ function startPractice(onlyOther){
 }
 const modeRow = () => `<div class="pmode" role="group" aria-label="Жаттау түрі">
   <button type="button" data-m="cards" aria-pressed="${PMODE === "cards"}">Карталар</button>
+  <button type="button" data-m="build" aria-pressed="${PMODE === "build"}">Құрастыр</button>
   <button type="button" data-m="blank" aria-pressed="${PMODE === "blank"}">Ақ парақ · 3 мин</button></div>`;
 function bindMode(box){
   for(const b of $$(".pmode button", box)) b.addEventListener("click", () => { if(PMODE !== b.dataset.m){ PMODE = b.dataset.m; renderPractice(); } });
@@ -587,9 +640,98 @@ function otherHTML(){
     <button class="btn soft" type="button" id="p-other">Соларды қайталау</button></div>`;
 }
 function bindOther(box){ const b = $("#p-other", box); if(b) b.addEventListener("click", () => { startPractice(true); renderPractice(); }); }
+let BD = null; /* Формула құрастыру күйі: {queue, idx, picked, puzzle, checked, ok} */
+function renderBuild(box){
+  if(!BD || BD.topic !== T.id){
+    const pool = dueList().length ? dueList().map(f => f.id) : F.map(f => f.id);
+    BD = {topic: T.id, queue: shuffle(pool), idx: 0, picked: [], puzzle: null, checked: false, ok: false};
+  }
+  if(BD.idx >= BD.queue.length){
+    box.innerHTML = `${modeRow()}<div class="card res"><div class="res-m" aria-hidden="true"></div>
+      <h2>Барлық формула құрастырылды!</h2>
+      <p>«${T.name}» тақырыбы бойынша ${BD.queue.length} формуланы бөлшектерден жинап шықтың.</p>
+      <div class="row" style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+        <button class="btn" type="button" id="bd-again">Тағы құрастыру</button>
+        <button class="btn plain" type="button" id="bd-quiz">Тестке өту</button>
+      </div></div>`;
+    bindMode(box);
+    mascotIn($(".res-m", box), "happy");
+    if(window.f40SFX) window.f40SFX.win();
+    $("#bd-again").addEventListener("click", () => { BD = null; renderPractice(); });
+    $("#bd-quiz").addEventListener("click", () => setView("quiz"));
+    return;
+  }
+  const id = BD.queue[BD.idx], f = BY[id];
+  if(!BD.puzzle || BD.puzzleId !== id){
+    BD.puzzleId = id;
+    BD.puzzle = window.f40Builder.buildPuzzle(f);
+    BD.picked = [];
+    BD.checked = false;
+    BD.ok = false;
+  }
+  const pz = BD.puzzle, usedIdx = new Set(BD.picked.map(x => x.ci));
+  box.innerHTML = `${modeRow()}
+    <div class="pmeta"><span>${BD.idx + 1}-формула · ${BD.queue.length}-ден</span><span>Бөлшектерден құрастыр</span></div>
+    <div class="bar"><i style="width:${(BD.idx / Math.max(1, BD.queue.length) * 100).toFixed(1)}%"></i></div>
+    <div class="card flash">
+      <div id="bd-fig"></div>
+      <h2>${f.name}${f.sub ? ` <span style="color:var(--muted);font-weight:500;font-size:.75em">· ${f.sub}</span>` : ""}</h2>
+      <p class="q">${T.ask}</p>
+      <div class="bzone${BD.checked ? (BD.ok ? " ok" : " bad") : ""}" id="bd-zone">
+        ${pz.prefixHtml ? `<span class="bpref">${pz.prefixHtml}</span>` : ""}
+        ${BD.picked.length ? BD.picked.map((x, k) => `<button type="button" class="bchip picked" data-k="${k}"${BD.ok ? " disabled" : ""}>${x.h}</button>`).join("") : `<span class="bph">Төмендегі бөлшектерді ретімен бас</span>`}
+      </div>
+      <div class="bpool" id="bd-pool">
+        ${pz.chips.map((c, ci) => `<button type="button" class="bchip${usedIdx.has(ci) ? " used" : ""}" data-ci="${ci}"${usedIdx.has(ci) || BD.ok ? " disabled" : ""}>${c.h}</button>`).join("")}
+      </div>
+      <div class="bacts">
+        ${!BD.ok ? `<button type="button" class="btn" id="bd-chk"${BD.picked.length ? "" : " disabled"}>Тексеру</button>
+          <button type="button" class="btn plain" id="bd-clr"${BD.picked.length ? "" : " disabled"}>Тазалау</button>
+          <button type="button" class="btn soft" id="bd-ans">Жауабы</button>`
+        : `<button type="button" class="btn" id="bd-next">${BD.idx === BD.queue.length - 1 ? "Аяқтау" : "Келесі"}</button>`}
+      </div>
+      ${BD.checked ? `<p class="bnote ${BD.ok ? "ok" : "bad"}">${BD.ok ? "Дұрыс! Формула дәл жиналды." : "Реті немесе бөлшек сәйкес келмеді — тағы байқап көр."}</p>` : ""}
+    </div>`;
+  bindMode(box);
+  $("#bd-fig").replaceWith(stillFig(f.kind, f.cardLb || {}, f.cardStep));
+  for(const b of $$("#bd-pool .bchip")) b.addEventListener("click", () => {
+    const ci = +b.dataset.ci;
+    if(window.f40SFX) window.f40SFX.click();
+    BD.picked.push({ci, h: pz.chips[ci].h});
+    BD.checked = false;
+    renderBuild(box);
+  });
+  for(const b of $$("#bd-zone .bchip")) b.addEventListener("click", () => {
+    BD.picked.splice(+b.dataset.k, 1);
+    BD.checked = false;
+    renderBuild(box);
+  });
+  const clr = $("#bd-clr"); if(clr) clr.addEventListener("click", () => { BD.picked = []; BD.checked = false; renderBuild(box); });
+  const ans = $("#bd-ans"); if(ans) ans.addEventListener("click", () => {
+    BD.picked = pz.answer.map((h, i) => ({ci: -1 - i, h}));
+    BD.checked = true; BD.ok = true;
+    renderBuild(box);
+  });
+  const chk = $("#bd-chk"); if(chk) chk.addEventListener("click", () => {
+    BD.checked = true;
+    BD.ok = window.f40Builder.isMatch(BD.picked.map(x => x.h), pz.answer);
+    if(BD.ok){
+      if(window.f40SFX) window.f40SFX.ok();
+      coach("happy");
+      addCard(id);
+      activity("card");
+    } else {
+      if(window.f40SFX) window.f40SFX.bad();
+      coach("think");
+    }
+    renderBuild(box);
+  });
+  const nxt = $("#bd-next"); if(nxt) nxt.addEventListener("click", () => { BD.idx++; renderBuild(box); });
+}
 function renderPractice(){
   const box = $("#practice");
   const deck = F.filter(f => inDeck(f.id));
+  if(PMODE === "build"){ renderBuild(box); return; }
   if(PMODE === "blank" && deck.length){ renderBlank(box, deck); bindMode(box); return; }
   PMODE = "cards";
   if(!PR || (!PR.queue.length && PR.total === 0)) startPractice();
@@ -809,8 +951,9 @@ function akFinish(){
    Сұрақтың үш түрі: формуланы таңдау (f), есеп шығару (n), есепке керек формуланы табу (c — ConcepTest).
    Уақыт шектелмейді: қате — үйренудің бір бөлігі (low-stakes).
    ===================================================================== */
-const QZ = {active: false, mode: "topic", items: [], i: 0, score: 0, answered: false, wrongIds: []};
-const qzKey = mode => mode === "mix" ? T.id + "-mix" : T.id;
+const QZ = {active: false, mode: "topic", items: [], i: 0, score: 0, combo: 0, bestCombo: 0, answered: false, wrongIds: [], t0: 0, timer: 0, tool: null};
+function stopQzTimer(){ clearInterval(QZ.timer); QZ.timer = 0; }
+const qzKey = mode => mode === "mix" ? T.id + "-mix" : mode === "boss" ? "all-boss" : mode === "mistakes" ? "mistakes" : T.id;
 const qzStat = mode => ST.qz[qzKey(mode)] || (ST.qz[qzKey(mode)] = {runs: 0, best: 0});
 /* n формула: тізім қысқа болса, кейбірі екі рет келеді (бірақ қатар емес) */
 function takeIds(pool, n){
@@ -823,6 +966,8 @@ function takeIds(pool, n){
   return ids.slice(0, n);
 }
 function quizIds(mode){
+  if(mode === "mistakes") return shuffle(vaultIds()).slice(0, 10);
+  if(mode === "boss") return takeIds(Object.keys(BY), 15);
   const own = F.map(f => f.id);
   if(mode !== "mix") return takeIds(own, 10);
   /* басқа тақырыптардан: алдымен жаттаудағылар, жетпесе — кез келгені (ҰБТ-да бәрі келеді) */
@@ -873,26 +1018,55 @@ function buildQuiz(mode){
 }
 const ICON_QUIZ = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>`;
 function renderQuizStart(){
-  const res = s => s.runs ? `Ең жақсы: ${s.best} / 10 · ${s.runs} рет` : "Әлі тапсырылмаған";
+  stopQzTimer();
+  const res = (s, tot = 10) => s.runs ? `Ең жақсы: ${s.best} / ${tot} · ${s.runs} рет` : "Әлі тапсырылмаған";
+  const vk = vaultIds().length;
   $("#quiz").innerHTML = `<div class="card empty">
     <div class="ico">${ICON_QUIZ}</div>
-    <h2>Тест · 10 сұрақ</h2>
-    <p>Уақыт шектелмейді, баға қойылмайды — бұл жаттығу. Кейде формуланы таңдайсың, кейде есеп шығарасың, кейде есепке қай формула керек екенін табасың. Қате кеткен формула бүгінгі қайталауға түседі.</p>
+    <h2>Тест · ҰБТ дайындығы</h2>
+    <p>Формула таңдайсың, есеп шығарасың, кейде қай формула керек екенін табасың. Қате кеткен формула «Қателер қоймасына» түседі — 2 рет дұрыс шешсең босатылады.</p>
     <div class="qmodes">
       <button class="qmode" type="button" data-m="topic"><b>Осы тақырып</b><span>10 сұрақ · ${T.name}</span><small>${res(qzStat("topic"))}</small></button>
       <button class="qmode" type="button" data-m="mix"><b>Аралас ҰБТ</b><span>7 — осы тақырыптан, 3 — басқаларынан</span><small>${res(qzStat("mix"))}</small></button>
+      <button class="qmode boss" type="button" data-m="boss"><b>Босс-сынақ · 15</b><span>Барлық 8 тақырып · секундомер</span><small>${res(qzStat("boss"), 15)}</small></button>
+      ${vk ? `<button class="qmode vault" type="button" data-m="mistakes"><b>Қателермен жұмыс</b><span>${vk} формула қоймада</span><small>2 рет дұрыс шешіп шығар</small></button>` : ""}
     </div>
+    <div class="wu-row"><button type="button" class="btn soft" id="q-warmup">Зейін жаттығуы · 15 сек</button></div>
   </div>`;
   for(const b of $$("#quiz .qmode")) b.addEventListener("click", () => startQuiz(b.dataset.m));
+  $("#q-warmup").addEventListener("click", () => {
+    if(window.f40Warmup) window.f40Warmup.mount($("#quiz"), renderQuizStart);
+  });
 }
 function toQuizTop(){ const y = $("#v-quiz").offsetTop - 130; if(Math.abs(scrollY - y) > 4) scrollTo({top: Math.max(0, y), behavior: "smooth"}); }
-function startQuiz(mode = QZ.mode){ QZ.active = true; QZ.mode = mode; QZ.items = buildQuiz(mode); QZ.i = 0; QZ.score = 0; QZ.wrongIds = []; renderQ(); toQuizTop(); }
+function fmtClock(sec){ return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
+function startQuiz(mode = QZ.mode){
+  if(mode === "mistakes" && !vaultIds().length){ toast("Қателер қоймасы бос!"); renderQuizStart(); return; }
+  QZ.active = true; QZ.mode = mode; QZ.items = buildQuiz(mode); QZ.i = 0; QZ.score = 0; QZ.combo = 0; QZ.bestCombo = 0; QZ.wrongIds = []; QZ.tool = null; QZ.t0 = Date.now();
+  stopQzTimer();
+  if(mode === "boss"){
+    QZ.timer = setInterval(() => { const el = $("#q-time"); if(el) el.textContent = fmtClock(Math.floor((Date.now() - QZ.t0) / 1000)); }, 1000);
+  }
+  renderQ(); toQuizTop();
+}
 function renderQ(){
   const it = QZ.items[QZ.i];
   QZ.answered = false;
+  const modeLbl = QZ.mode === "mix" ? " · аралас" : QZ.mode === "boss" ? " · Босс" : QZ.mode === "mistakes" ? " · қателер" : "";
   $("#quiz").innerHTML = `
-    <div class="pmeta"><span>${QZ.i + 1} / ${QZ.items.length}${QZ.mode === "mix" ? " · аралас" : ""}</span><span>дұрыс: ${QZ.score}</span></div>
+    <div class="pmeta"><span>${QZ.i + 1} / ${QZ.items.length}${modeLbl}</span><span>дұрыс: ${QZ.score}</span></div>
     <div class="bar"><i style="width:${(QZ.i / QZ.items.length * 100).toFixed(1)}%"></i></div>
+    <div class="qbar">
+      <div class="qtools">
+        <button type="button" class="qtool" id="qt-pad" aria-expanded="${QZ.tool === "pad"}">Қаралама</button>
+        <button type="button" class="qtool" id="qt-calc" aria-expanded="${QZ.tool === "calc"}">Калькулятор</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${QZ.combo >= 2 ? `<span class="qcombo">×${QZ.combo} комбо</span>` : ""}
+        ${QZ.mode === "boss" ? `<span class="qtime" id="q-time">${fmtClock(Math.floor((Date.now() - QZ.t0) / 1000))}</span>` : ""}
+      </div>
+    </div>
+    <div class="qdrawer" id="q-drawer" hidden></div>
     <div class="card qcard">
       ${topicTag(it.id)}
       <div id="q-fig"></div>
@@ -904,6 +1078,23 @@ function renderQ(){
     </div>`;
   $("#q-fig").replaceWith(stillFig(BY[it.id].kind, it.labels, it.step));
   for(const b of $$("#quiz .opt")) b.addEventListener("click", () => answerQ(+b.dataset.i));
+  const toggleTool = kind => {
+    QZ.tool = QZ.tool === kind ? null : kind;
+    $("#qt-pad").setAttribute("aria-expanded", String(QZ.tool === "pad"));
+    $("#qt-calc").setAttribute("aria-expanded", String(QZ.tool === "calc"));
+    const dr = $("#q-drawer");
+    if(!QZ.tool){ dr.hidden = true; dr.innerHTML = ""; return; }
+    dr.hidden = false;
+    if(QZ.tool === "pad" && window.f40Tools) window.f40Tools.mountScratchpad(dr);
+    if(QZ.tool === "calc" && window.f40Tools) window.f40Tools.mountCalc(dr);
+  };
+  $("#qt-pad").addEventListener("click", () => toggleTool("pad"));
+  $("#qt-calc").addEventListener("click", () => toggleTool("calc"));
+  if(QZ.tool){
+    const dr = $("#q-drawer"); dr.hidden = false;
+    if(QZ.tool === "pad" && window.f40Tools) window.f40Tools.mountScratchpad(dr);
+    if(QZ.tool === "calc" && window.f40Tools) window.f40Tools.mountCalc(dr);
+  }
   fitOpts($("#quiz"));
 }
 function answerQ(i){
@@ -911,13 +1102,26 @@ function answerQ(i){
   QZ.answered = true;
   const it = QZ.items[QZ.i], ok = it.opts[i].ok;
   markOpts($("#quiz"), it.opts, i);
-  if(ok) QZ.score++;
-  else if(!QZ.wrongIds.includes(it.id)) QZ.wrongIds.push(it.id);
+  let vaultNote = "";
+  if(ok){
+    QZ.score++;
+    QZ.combo++;
+    QZ.bestCombo = Math.max(QZ.bestCombo, QZ.combo);
+    if(window.f40SFX) window.f40SFX.ok();
+    const vh = recordVaultHit(it.id);
+    if(vh === "cleared") vaultNote = `<span class="vbadge">Қателер қоймасынан босатылды ✓</span>`;
+    else if(vh === "progress") vaultNote = `<span class="vbadge">Қателер қоймасы: 1 / 2 · тағы 1 рет</span>`;
+  } else {
+    QZ.combo = 0;
+    if(window.f40SFX) window.f40SFX.bad();
+    if(!QZ.wrongIds.includes(it.id)) QZ.wrongIds.push(it.id);
+    recordMistake(it.id);
+  }
   coach(ok ? "happy" : "think");
   activity("quiz");
   const last = QZ.i === QZ.items.length - 1;
-  $("#q-fb").innerHTML = `<div class="fb ${ok ? "ok" : "bad"}"><b><span class="fb-m" aria-hidden="true"></span>${ok ? "Дұрыс" : "Қате"}</b>
-    <div class="work">${m(it.work, "wrap")}</div><div class="why">${it.why}</div></div>
+  $("#q-fb").innerHTML = `<div class="fb ${ok ? "ok" : "bad"}"><b><span class="fb-m" aria-hidden="true"></span>${ok ? (QZ.combo >= 2 ? `Дұрыс · ×${QZ.combo}` : "Дұрыс") : "Қате"}</b>
+    <div class="work">${m(it.work, "wrap")}</div><div class="why">${it.why}</div>${vaultNote}</div>
     <button class="btn block qnext" type="button" id="q-next">${last ? "Нәтиже" : "Келесі"}</button>`;
   mascotIn($("#q-fb .fb-m"), ok ? "happy" : "think");
   $("#q-next").addEventListener("click", () => { if(last) finishQuiz(); else { QZ.i++; renderQ(); toQuizTop(); } });
@@ -926,18 +1130,23 @@ function answerQ(i){
 }
 function finishQuiz(){
   QZ.active = false;
+  stopQzTimer();
+  const elapsed = Math.floor((Date.now() - QZ.t0) / 1000);
   const qs = qzStat(QZ.mode);
   qs.runs = (qs.runs || 0) + 1;
   qs.best = Math.max(qs.best || 0, QZ.score);
   /* қате кеткен формулалар бүгінгі қайталауға түседі */
   for(const id of QZ.wrongIds){ addCard(id); ST.cards[id].due = today(); }
   save(); PR = null; paintSummary();
-  const n = QZ.items.length, C = 2 * Math.PI * 27;
-  const msg = QZ.score === n ? "Керемет! Барлығы дұрыс." : QZ.score >= 7 ? "Жақсы нәтиже." : "Қате кеткен формулаларды бүгін қайталаймыз.";
-  coach(QZ.score >= 7 ? "happy" : "think");
+  const n = QZ.items.length, C = 2 * Math.PI * 27, ratio = QZ.score / Math.max(1, n);
+  const msg = QZ.score === n ? "Керемет! Барлығы дұрыс." : ratio >= 0.7 ? "Жақсы нәтиже." : "Қате кеткен формулаларды бүгін қайталаймыз.";
+  coach(ratio >= 0.7 ? "happy" : "think");
+  if(window.f40SFX && ratio >= 0.7) window.f40SFX.win();
+  const extraStats = (QZ.mode === "boss" ? `Уақыт: ${fmtClock(elapsed)}` : "") + (QZ.bestCombo >= 2 ? `${QZ.mode === "boss" ? " · " : ""}Ең ұзын комбо: ×${QZ.bestCombo}` : "");
   $("#quiz").innerHTML = `<div class="card res"><div class="res-m" aria-hidden="true"></div>
     <div class="ring"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="27"/><circle class="pr" cx="32" cy="32" r="27" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C - C * QZ.score / n).toFixed(1)}"/></svg><b>${QZ.score}/${n}</b></div>
     <h2>${msg}</h2>
+    ${extraStats ? `<p style="margin-top:-4px;font-weight:600;color:var(--accent-ink)">${extraStats}</p>` : ""}
     ${QZ.wrongIds.length ? `<p>Төмендегі формулалар «Жаттау» бөліміне бүгінге қосылды.</p><ul class="mist">${QZ.wrongIds.map(id => `<li><span>${BY[id].name}${TOPIC_OF[id] !== T ? `<small class="tt">${TOPIC_OF[id].name}</small>` : ""}</span><button class="btn soft" type="button" data-id="${id}" style="padding:7px 14px;font-size:14px">Шығарылуы</button></li>`).join("")}</ul>` : ""}
     <div class="row" style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
       ${QZ.wrongIds.length ? `<button class="btn" type="button" id="r-pr">Қайталау</button>` : ""}
@@ -1008,6 +1217,20 @@ addEventListener("hashchange", fromHash);
   if(mt) tp = mt[1];
   if(mf && TOPIC_OF[mf[1]]) tp = TOPIC_OF[mf[1]].id;
   VIEW = vw;
+  if(window.f40SFX) window.f40SFX.setMuted(!ST.sound);
+  const sndBtn = $("#snd");
+  if(sndBtn){
+    const syncSnd = () => {
+      sndBtn.setAttribute("aria-pressed", String(ST.sound));
+      sndBtn.setAttribute("aria-label", ST.sound ? "Дыбысты өшіру" : "Дыбысты қосу");
+    };
+    syncSnd();
+    sndBtn.addEventListener("click", () => {
+      ST.sound = !ST.sound;
+      if(window.f40SFX){ window.f40SFX.setMuted(!ST.sound); if(ST.sound) window.f40SFX.click(); }
+      save(); syncSnd();
+    });
+  }
   paintStreak();
   setTopic(tp, true);
   setView(vw);

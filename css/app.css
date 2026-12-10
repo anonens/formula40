@@ -571,3 +571,95 @@ svg.fig{display:block;overflow:visible}
 .week .f i{background:var(--indigo-fill);color:var(--indigo)}
 .week .t i{background:none;box-shadow:inset 0 0 0 2px var(--orange)}
 .week .x i{background:none;box-shadow:inset 0 0 0 1.5px var(--sep)}
+
+/* =====================================================================
+   TENEASY ШАБЫТТАНДЫРҒАН ҚОСЫМШАЛАР:
+   дыбыс, миссия, формула құрастыру, қаралама, калькулятор, зейін, босс
+   ===================================================================== */
+.snd{width:34px;height:34px;border:0;border-radius:999px;background:var(--fill);color:var(--ink2);display:grid;place-items:center;transition:background .2s,color .2s,transform .15s var(--spring)}
+.snd svg{width:18px;height:18px}
+.snd[aria-pressed="false"]{color:var(--muted)}
+.snd[aria-pressed="false"] .snd-w{opacity:.22}
+.snd:active{transform:scale(.94)}
+.snd:focus-visible{outline:3px solid var(--tint2);outline-offset:2px}
+
+.summission{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mpill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--fill);color:var(--ink2)}
+.mpill.done{background:var(--tint);color:var(--accent-ink)}
+.mpill.warn{background:var(--red-tint);color:var(--red)}
+
+/* Бүгінгі миссия — от терезесінде */
+.mission{margin:12px 0;padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--sep)}
+.mission h3{margin:0 0 8px;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.mission h3 small{font-weight:600;color:var(--accent-ink)}
+.mission ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.mission li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.mission li i{width:18px;height:18px;border-radius:999px;flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;background:var(--fill);color:var(--muted)}
+.mission li.on i{background:var(--accent-deep);color:var(--accent-on)}
+.mission li.on span{color:var(--ink);font-weight:500}
+.mission li small{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.overall-bar{margin-top:10px;padding-top:10px;border-top:1px solid var(--sep);font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.overall-bar b{color:var(--ink)}
+
+/* Құрастыр (Formula Builder) */
+.pmode{flex-wrap:wrap}
+.bzone{min-height:58px;margin:14px 0 12px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px dashed var(--sep);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;transition:border-color .2s,background .2s}
+.bzone.ok{border-style:solid;border-color:var(--accent);background:var(--tint)}
+.bzone.bad{border-style:solid;border-color:var(--red);background:var(--red-tint)}
+.bpref{font-family:var(--math);font-size:20px;color:var(--ink);margin-right:2px}
+.bph{font-size:14px;color:var(--muted)}
+.bchip{border:1px solid var(--sep);border-radius:12px;padding:7px 12px;min-height:38px;background:var(--card);color:var(--ink);font-family:var(--math);font-size:18px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .14s var(--spring),background .15s,border-color .15s,opacity .15s}
+.bchip:active{transform:scale(.94)}
+.bchip.used{opacity:.32;pointer-events:none}
+.bchip.picked{background:var(--tint);border-color:var(--accent);color:var(--accent-ink)}
+.bpool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 14px}
+.bacts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.bnote{margin:10px 0 0;font-size:14px;font-weight:600}
+.bnote.ok{color:var(--accent-ink)}
+.bnote.bad{color:var(--red)}
+
+/* Тест құралдары: Қаралама + Калькулятор + Комбо + Таймер */
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.qtools{display:flex;gap:6px;flex-wrap:wrap}
+.qtool{border:1px solid var(--sep);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;background:var(--card2);color:var(--ink2);display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s,border-color .15s}
+.qtool[aria-expanded="true"]{background:var(--tint);border-color:var(--accent);color:var(--accent-ink)}
+.qcombo{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--orange-fill);color:var(--orange);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.qtime{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.qdrawer{margin-bottom:12px}
+
+.tpad{background:var(--card2);border:1px solid var(--sep);border-radius:16px;padding:10px}
+.tp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tp-cols{display:flex;gap:6px}
+.tp-col{width:24px;height:24px;border-radius:999px;border:2px solid transparent;padding:0;transition:transform .15s}
+.tp-col.on{border-color:var(--card);box-shadow:0 0 0 2px var(--accent);transform:scale(1.1)}
+.tp-acts{display:flex;gap:6px}
+.tp-btn{padding:5px 10px;font-size:12.5px;border-radius:999px}
+.tp-cv{width:100%;height:170px;display:block;border-radius:12px;background:var(--card);border:1px solid var(--sep);touch-action:none;cursor:crosshair}
+
+.tcalc{background:var(--card2);border:1px solid var(--sep);border-radius:16px;padding:10px;max-width:320px;margin:0 auto}
+.tc-disp{background:var(--card);border:1px solid var(--sep);border-radius:12px;padding:8px 12px;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tc-grid button{border:0;border-radius:10px;padding:10px 6px;font-size:15px;font-weight:600;background:var(--card);color:var(--ink);box-shadow:0 1px 1px rgba(0,0,0,.04);transition:transform .1s,background .15s}
+.tc-grid button:active{transform:scale(.95)}
+.tc-grid button.op{background:var(--tint);color:var(--accent-ink)}
+.tc-grid button.fn{background:var(--fill);color:var(--ink2);font-size:14px}
+.tc-grid button.eq{background:var(--accent-deep);color:var(--accent-on)}
+
+/* Тест режимдері: Босс, Қателер, Зейін */
+.qmode.boss b{color:var(--indigo)}
+.qmode.vault b{color:var(--red)}
+.qmode.vault{border:1px solid var(--red-tint);background:var(--red-tint)}
+.wu-row{margin-top:12px;display:flex;justify-content:center}
+
+/* Зейін жаттығуы */
+.warmup{padding:20px 18px;text-align:center}
+.wu-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.wu-top b{font-size:18px;color:var(--orange);font-variant-numeric:tabular-nums}
+.wu-hint{margin:0 0 18px;font-size:15px;color:var(--ink2)}
+.wu-word{font-size:36px;font-weight:800;letter-spacing:-.02em;margin:18px 0 24px;min-height:48px}
+.wu-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:340px;margin:0 auto 14px}
+.wu-btn{border:1.5px solid var(--sep);border-radius:14px;padding:12px;font-size:16px;font-weight:700;background:var(--card2);color:var(--wc);transition:transform .12s}
+.wu-btn:active{transform:scale(.96)}
+
+/* Қателер қоймасы мәртебесі */
+.vbadge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--tint);color:var(--accent-ink)}
