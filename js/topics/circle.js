@@ -55,7 +55,7 @@ function tsGeo(t){
   const B = polar(O, R_TS, dirOf(O, A) - Math.acos(R_TS / OA) / D2R);
   return {O, A, B, C: lerp2(A, D, AC / AD), D, AC, AD};
 }
-const O_I = [150, 96], R_I = 78;          /* іштей сызылған бұрыштың суреті */
+const O_I = [150, 98], R_I = 76;          /* іштей сызылған бұрыштың суреті */
 const O_T = [182, 100], R_T = 55;         /* жанаманың «байқап көр» суреті: 11 px = 1 */
 
 /* ---------- суреттер ---------- */
@@ -73,7 +73,10 @@ Object.assign(FIG, {
     g += tk(A, {"data-v": "2-2"}) + tk(C, {"data-v": "2-2"}) + tk(C, {"data-v": "4-4"}) + tk(B, {"data-v": "4-4"});
     g += angMark(A, O, C, 20, "o", "x", {"data-v": "2-3"}, 33) + angMark(C, A, O, 30, "o", "x", {"data-v": "2-3"}, 44);
     g += angMark(O, A, D, 15, "o", "2x", {"data-v": "3-4"}, 30);
-    g += angMark(B, C, O, 20, "i", "y", {"data-v": "4-4"}, 33) + angMark(C, O, B, 30, "i", "y", {"data-v": "4-4"}, 44) + angMark(O, D, B, 22, "i", "2y", {"data-v": "4-4"}, 37);
+    /* BOC-ның табанындағы бұрыштар сүйір (≈ 22°): белгілері кішірек, бұрыштың ішіне сыяды */
+    g += angMark(B, C, O, 20, "i", "", {"data-v": "4-4"}) + angLab(B, C, O, 40, "y", {v: "4-4", sm: true});
+    g += angMark(C, O, B, 30, "i", "", {"data-v": "4-4"}) + angLab(C, O, B, 46, "y", {v: "4-4", sm: true});
+    g += angMark(O, D, B, 22, "i", "2y", {"data-v": "4-4"}, 37);
     /* 1 және 5: α мен β */
     const mA = o => angMark(C, A, B, 26, "o", L(Lb, "al", "α"), o, 41);
     const mB = o => bl === "" ? "" : angMark(O, A, B, 17, "i", bl, o, 31);
@@ -83,11 +86,12 @@ Object.assign(FIG, {
     return g + dotAt(O);
   },
   tang(Lb){
-    /* th — ∠BOC (суреттің бұрышы); OA тым ұзарса, шеңбер кішірейеді */
-    const th = L(Lb, "th", 130);
-    let r = 55, d = r / Math.cos(th / 2 * D2R);
-    if(d > 142){ d = 142; r = d * Math.cos(th / 2 * D2R); }
-    const O = [182, 100], A = [O[0] - d, 100], B = polar(O, r, 180 - th / 2), C = polar(O, r, 180 + th / 2);
+    /* th — ∠BOC (суреттің бұрышы); OA тым ұзарса, шеңбер кішірейеді.
+       Бұрыш туралы есепте (th берілген) шеңбер үлкенірек: бұрыштардың белгілері шеңбер мен A-ның арасына сыюы керек */
+    const th = L(Lb, "th", 130), big = L(Lb, "th", 0) > 0, dMax = big ? 178 : 142;
+    let r = big ? 70 : 55, d = r / Math.cos(th / 2 * D2R);
+    if(d > dMax){ d = dMax; r = d * Math.cos(th / 2 * D2R); }
+    const O = [big ? 200 : 182, 100], A = [O[0] - d, 100], B = polar(O, r, 180 - th / 2), C = polar(O, r, 180 + th / 2);
     let g = circ(O, r);
     if(Lb.pq){
       const T = [O[0] - r, 100], P1 = cross2(A, B, T, [T[0], 0]), Q1 = cross2(A, C, T, [T[0], 0]);
@@ -101,8 +105,13 @@ Object.assign(FIG, {
     g += segD(O, B, "ln", {"data-v": "2"}) + segD(O, C, "ln", {"data-v": "2"}) + segD(A, O, "ln", {"data-v": "3"});
     g += ra(B, unit2(B, A), unit2(B, O), {"data-v": "2"}, 8) + ra(C, unit2(C, A), unit2(C, O), {"data-v": "2"}, 8);
     g += ticks(A, B, 1, {"data-v": "4"}) + ticks(A, C, 1, {"data-v": "4"});
-    if(L(Lb, "o", "") !== "") g += angMark(O, B, C, 15, "i", Lb.o, {"data-v": "2"}, 30);
-    if(L(Lb, "a", "") !== "") g += angMark(A, B, C, 26, "o", Lb.a, null, 42);
+    /* ∠BOC белгісі шеңбердің ішінде, ∠BAC белгісі — A мен шеңбердің арасында */
+    const RS = ringSegs(O, r, 48);
+    if(L(Lb, "o", "") !== "") g += angMark(O, B, C, 12, "i", Lb.o, {"data-v": "2"}, angLabR(O, B, C, Lb.o, [[O, B], [O, C]].concat(RS), 30, 14, r - 10, 13));
+    if(L(Lb, "a", "") !== ""){
+      const qa = Math.min(26, (d - r) * .42);
+      g += angMark(A, B, C, qa, "o", Lb.a, null, angLabR(A, B, C, Lb.a, [[A, B], [A, C]].concat(RS), qa + 16, qa + 6, 90, qa + 1));
+    }
     g += edgeLab(O, B, A, L(Lb, "R", "R"), {v: "2"}) + edgeLab(A, B, O, L(Lb, "ab", "")) + edgeLab(A, O, B, L(Lb, "oa", ""), {v: "3"});
     g += lab(A[0] - 8, 105, "A", {a: "end", sm: true}) + ptL(O, r + 12, 180 - th / 2, "B") + ptL(O, r + 12, 180 + th / 2, "C") + lab(O[0] + 11, O[1] + 5, "O", {sm: true});
     return g + dotAt(O) + dotAt(A);
@@ -139,7 +148,7 @@ Object.assign(FIG, {
     g2 += lab(150, 171, "180°", {sm: true});
     if(L(Lb, "ca", "") !== "") g2 += angMark(A2, C2, B2, 26, "o", Lb.ca, null, 42);
     if(L(Lb, "cb", "") !== "") g2 += angMark(B2, A2, C2, 26, "i", Lb.cb, null, 42);
-    g2 += edgeLab(A2, C2, O, L(Lb, "ac", "")) + edgeLab(C2, B2, O, L(Lb, "bc", "")) + lab(190, 93, L(Lb, "R", ""), {sm: true});
+    g2 += edgeLab(A2, C2, polar(O, 2 * R, 210), L(Lb, "ac", "")) + edgeLab(C2, B2, O, L(Lb, "bc", "")) + lab(190, 93, L(Lb, "R", ""), {sm: true});
     g2 += ptL(O, R + 12, 180, "A") + ptL(O, R + 12, 0, "B") + ptL(O, R + 12, 240, "C") + lab(150, 118, "O", {sm: true}) + dotAt(O);
     return circ(O, R) + `<g data-v="1-2">${g1}</g><g data-v="3">${g2}</g>`;
   },
@@ -148,9 +157,10 @@ Object.assign(FIG, {
     let g = circ(O, R) + poly([A, B, C, D], "sh");
     g += pathD(arcD(O, R, 285, 470), "ln o w", {"data-v": "2"}) + pathD(arcD(O, R, 110, 285), "ln i w", {"data-v": "3"});
     g += ptL(O, R + 15, 30, "2α", {v: "2"}) + ptL(O, R + 15, 150, "2γ", {v: "3"});
-    g += angMark(A, B, D, 22, "o", L(Lb, "a", "α"), null, 37) + angMark(C, D, B, 22, "i", L(Lb, "c", "γ"), null, 37);
-    if(L(Lb, "b", "") !== "") g += angMark(B, C, A, 18, "k", Lb.b, null, 33);
-    if(L(Lb, "d", "") !== "") g += angMark(D, A, C, 18, "k", Lb.d, null, 33);
+    const S = [[A, B], [B, C], [C, D], [D, A]], m = (V, P1, P2, r, c, s, lr) => angMark(V, P1, P2, r, c, s, null, angLabR(V, P1, P2, s, S, lr, lr, 90, r + 2));
+    g += m(A, B, D, 22, "o", L(Lb, "a", "α"), 37) + m(C, D, B, 22, "i", L(Lb, "c", "γ"), 37);
+    if(L(Lb, "b", "") !== "") g += m(B, C, A, 18, "k", Lb.b, 33);
+    if(L(Lb, "d", "") !== "") g += m(D, A, C, 18, "k", Lb.d, 33);
     g += ptL(O, R + 12, 200, "A") + ptL(O, R + 12, 285, "B") + ptL(O, R + 12, 345, "C") + ptL(O, R + 12, 110, "D");
     return g;
   },
@@ -327,7 +337,7 @@ const CRC_F = [
         return {labels: {pq: 1, ab: t, R: ""}, step: 1, data: `AB = ${t}`, q: "Үшінші жанама AB мен AC-ны P және Q нүктелерінде қияды. APQ үшбұрышының периметрін табыңыз.",
           ans: ans(2 * t), wrong: [ans(t), ans(3 * t), ans(2 * t + 2)], work: "PT = PB, QT = QC ⇒ " + eq("AP + PQ + QA", "AB + AC", "2·" + t, 2 * t)};
       }
-      const th = pick([80, 90, 100, 110, 120, 130, 140, 150]);
+      const th = pick([100, 110, 120, 130, 140]);
       return {labels: {th, o: th + "°", a: "?", R: ""}, step: 2, data: `∠BOC = ${th}°`, q: "∠BAC бұрышын табыңыз (AB, AC — жанамалар).",
         ans: ans(180 - th, "°"), wrong: [ans(th / 2, "°"), ans(360 - th, "°"), ans(th - 90 > 0 ? th - 90 : 45, "°")],
         work: "∠ABO = ∠ACO = 90°; " + eq("∠BAC", `360° − 90° − 90° − ${th}°`, 180 - th + "°")};
@@ -390,7 +400,7 @@ const CRC_F = [
         let g = seg([10, G], [290, G], "mk") + path(`M${+X.toFixed(2)} ${G} H${E}`, "ln o w");
         for(let i = 0; i < 3; i++) g += seg([X + 2 * R * i + 2, G + 12], [X + 2 * R * (i + 1) - 2, G + 12], "ln i w");
         g += seg([X + 6 * R + 1, G + 12], [E, G + 12], "ln o w") + lab(X + 3 * R, G + 32, "3d + …", {sm: true});
-        return g + circ([X, G - R], R, "sh") + seg([X, G - 2 * R], [X, G], "ln") + lab(X - 6, G - R + 5, fnum(p.d), {a: "end", sm: true}) + dotC([X, G], "o");
+        return g + circ([X, G - R], R, "sh") + seg([X, G - 2 * R], [X, G], "ln") + lab(X, G - 2 * R - 6, fnum(p.d), {sm: true}) + dotC([X, G], "o");
       },
       out: p => eq(C_, "π·" + fnum(p.d)) + " ≈ " + dd(Math.PI * p.d) + `<span class="pn">${eq(fr(C_, d_), "π ≈ 3,14")} — кез келген шеңберде</span>`
     }
@@ -541,7 +551,8 @@ const CRC_F = [
       draw: p => {
         const O = [150, 100], R = 76, a0 = 270 - p.al / 2, a1 = 270 + p.al / 2, A = polar(O, R, a0), B = polar(O, R, a1);
         return circ(O, R) + path(sectorD(O, R, a0, a1), "sh3") + path(arcD(O, R, a0, a1), "ln o w") + seg(O, A, "ln") + seg(O, B, "ln")
-          + labAt(polar(O, p.al < 40 ? 50 : 30, 270), p.al + "°", {sm: true}) + dotAt(O);
+          /* сектор тым жіңішке болса, белгі шеңбердің сыртында, доғаның үстінде */
+          + labAt(polar(O, p.al <= 20 ? R + 12 : p.al < 60 ? 50 : 30, 270), p.al + "°", {sm: true}) + dotAt(O);
       },
       out: p => eq(l_, fr(`π·6·${p.al}°`, "180°"), kpi(p.al / 30)) + `<span class="pn">шеңбердің ${fr(p.al, "360")} бөлігі</span>`
     }

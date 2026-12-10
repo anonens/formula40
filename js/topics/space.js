@@ -257,8 +257,8 @@ function pd2(Lb){
   for(const U of E) for(const W of E){ const dd = Math.hypot(U[0] - W[0], U[1] - W[1]); if(dd > bd){ bd = dd; S = [U, W]; } }
   const S0 = G(...S[0]), S1 = G(...S[1]);
   cx.segs.push([S0, S1], [M, F]); cx.boxes.push(dotBox(M), dotBox(F));
-  const g = P0.grid + seg(S0, S1, "ln w") + seg(M, F, "ln o w") + ra(F, unit2(F, M), unit2(F, len2(F, S1) > 1 ? S1 : S0), null, 8) + dotAt(M) + dotAt(F);
-  return g + placeLab(mid2(M, F), esc(L(Lb, "d", "d")), cx, "e w ne nw") + placeLab(M, chs(L(Lb, "M", "M")), cx, "ne nw se sw");
+  const g = P0.axes + seg(S0, S1, "ln w") + seg(M, F, "ln o w") + ra(F, unit2(F, M), unit2(F, len2(F, S1) > 1 ? S1 : S0), null, 8) + dotAt(M) + dotAt(F);
+  return g + placeLab(mid2(M, F), esc(L(Lb, "d", "d")), cx, "e w ne nw") + placeLab(M, chs(L(Lb, "M", "M")), cx, "ne nw se sw") + P0.oLab(cx);
 }
 
 /* ---------- КЕҢІСТІК ---------- */

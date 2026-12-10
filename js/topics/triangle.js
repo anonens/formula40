@@ -81,9 +81,10 @@ Object.assign(FIG, {
     const C = [50, 160], B = [260, 160], A = [170, 50], H = [170, 160];
     let g = poly([C, B, A], "sh") + poly([C, H, A], "sh2", {"data-v": "2"}) + poly([H, B, A], "sh3", {"data-v": "3"});
     g += seg(A, H, "dash", {"data-v": "2"}) + ra(H, [1, 0], [0, -1], {"data-v": "2"}, 8);
-    g += angMark(C, B, A, 24, "o", L(Lb, "g", "γ"), null, 41);
+    const gl = L(Lb, "g", "γ");
+    g += angMark(C, B, A, 24, "o", gl, null, String(gl).length > 3 ? 47 : 41);
     g += lab(155, 181, L(Lb, "a", "a"), {v: "1-1"}) + lab(98, 98, L(Lb, "b", "b"), {a: "end"}) + lab(226, 100, L(Lb, "c", "c"), {a: "start"});
-    g += labH(110, 181, `b·${UP("cos")} γ`, {v: "2"}) + labH(176, 118, `b·${UP("sin")} γ`, {a: "start", v: "2"});
+    g += labH(110, 181, `b·${UP("cos")} γ`, {v: "2"}) + labH(164, 118, `b·${UP("sin")} γ`, {a: "end", v: "2"});
     g += labH(215, 181, `a − b·${UP("cos")} γ`, {v: "3"});
     return g;
   },
@@ -129,9 +130,10 @@ Object.assign(FIG, {
   sinl(Lb){
     const O = [150, 105], R = 85, A = polar(O, R, 155), B = polar(O, R, 25), C = polar(O, R, 250), D = polar(O, R, 205);
     let g = `<circle cx="150" cy="105" r="85" class="ring0"/>` + poly([A, B, C], "sh") + poly([D, B, C], "sh2", {"data-v": "3"});
-    g += seg(O, B, "dash", {"data-v": "1-1"}) + labAt([193, 114], L(Lb, "R", "R"), {v: "1-1"});
+    g += seg(O, B, "dash", {"data-v": "1-1"}) + labAt([172, 100], L(Lb, "R", "R"), {v: "1-1"});
     g += segD(B, D, "ln o w", {"data-v": "2"}) + labAt([157, 93], "2R", {v: "2"});
-    g += angMark(A, B, C, 22, "i", L(Lb, "al", "α"), null, 37) + angMark(D, B, C, 22, "i", "α", {"data-v": "3"}, 37);
+    const aL = L(Lb, "al", "α");
+    g += angMark(A, B, C, 22, "i", aL, null, String(aL).length > 3 ? 46 : 37) + angMark(D, B, C, 15, "i", "α", {"data-v": "3"}, 23);
     g += ra(C, unit2(C, B), unit2(C, D), {"data-v": "4"}, 9);
     g += edgeLab(B, C, cent([A, B, C]), L(Lb, "a", "a"));
     g += labAt(polar(O, R + 12, 155), "A", {sm: true}) + labAt(polar(O, R + 12, 25), "B", {sm: true}) + labAt(polar(O, R + 11, 250), "C", {sm: true});
@@ -156,8 +158,8 @@ Object.assign(FIG, {
     const o2 = {"data-v": "2"};
     g += ticks(A, O, 1, o2) + ticks(O, C, 1, o2) + ticks(B, O, 2, o2) + ticks(O, D, 2, o2);
     g += lab(120, 181, L(Lb, "a", "a")) + lab(60, 106, L(Lb, "b", "b"), {a: "end"});
-    g += labAt([201, 74], L(Lb, "d1", "d_1")) + labAt([186, 128], L(Lb, "d2", "d_2"));
-    g += labH(90, 126, `d<tspan baseline-shift="sub" font-size="72%">1</tspan>${UP("/2")}`, {v: "3", a: "end"});
+    g += labAt([172, 86], L(Lb, "d1", "d_1")) + labAt([150, 134], L(Lb, "d2", "d_2"));
+    g += labH(104, 150, `d<tspan baseline-shift="sub" font-size="72%">1</tspan>${UP("/2")}`, {v: "3", a: "start"});
     return g + dotAt(O);
   }
 });
@@ -308,9 +310,10 @@ const TRI_F = [
     },
     play: {
       hint: "γ бұрышын өзгертіп көр. γ = 90° болғанда не болады?",
-      p: {g: 60}, sl: [{k: "g", min: 10, max: 170, step: 5, lab: "γ"}],
+      p: {g: 60}, sl: [{k: "g", min: 15, max: 170, step: 5, lab: "γ"}],
       draw: p => { const [C, B, A] = fitPts([[0, 0], [6, 0], [4 * Math.cos(p.g * D2R), 4 * Math.sin(p.g * D2R)]], [24, 30, 276, 168], 30), G = cent([A, B, C]);
-        return poly([C, B, A], "sh") + angMark(C, B, A, 22, "o", p.g + "°", null, 38) + edgeLab(C, B, G, "6") + edgeLab(C, A, G, "4") + edgeLab(A, B, G, "c", {sm: false}); },
+        const lr = angLabR(C, B, A, p.g + "°", [[C, B], [B, A], [A, C]], 38, 30);
+        return poly([C, B, A], "sh") + angMark(C, B, A, Math.max(16, lr - 16), "o", p.g + "°", null, lr) + edgeLab(C, B, G, "6") + edgeLab(C, A, G, "4") + edgeLab(A, B, G, "c", {sm: false}); },
       out: p => { const cs = Math.cos(p.g * D2R), c2 = 52 - 48 * cs;
         return eq(q2("c"), "36 + 16 − 48·" + COS(p.g + "°"), dd(c2)) + ",&nbsp; " + eq(c_, "≈ " + fnum(Math.sqrt(c2))) + (p.g === 90 ? `<span class="pn">cos 90° = 0 — бұл Пифагор теоремасы!</span>` : ""); }
     }
@@ -344,9 +347,10 @@ const TRI_F = [
     },
     play: {
       hint: "α-ны өзгертіп көр: синус 0-ден 1-ге дейін өседі, косинус кемиді.",
-      p: {a: 35}, sl: [{k: "a", min: 5, max: 85, lab: "α"}],
+      p: {a: 35}, sl: [{k: "a", min: 10, max: 85, lab: "α"}],
       draw: p => { const A = [40, 168], c = 158, B = [A[0] + c * Math.cos(p.a * D2R), A[1] - c * Math.sin(p.a * D2R)], C = [B[0], 168];
-        return poly([A, C, B], "sh") + ra(C, [-1, 0], [0, -1], null, 8) + seg(C, B, "ln o w") + seg(A, B, "ln i w") + angMark(A, C, B, 26, "o", p.a + "°", null, 44)
+        const lr = angLabR(A, C, B, p.a + "°", [[A, C], [C, B], [A, B]], 44, 38), r = Math.min(Math.max(26, lr - 18), lr - 16, .75 * (C[0] - A[0]));
+        return poly([A, C, B], "sh") + ra(C, [-1, 0], [0, -1], null, 8) + seg(C, B, "ln o w") + seg(A, B, "ln i w") + angMark(A, C, B, r, "o", p.a + "°", null, lr)
           + lab(B[0] + 8, (B[1] + 168) / 2 + 5, "a", {a: "start"}) + lab((A[0] + B[0]) / 2 - 6, (A[1] + B[1]) / 2 - 4, "c", {a: "end"}) + lab((A[0] + C[0]) / 2, 188, "b"); },
       out: p => eq(SIN(p.a + "°"), dd(Math.sin(p.a * D2R))) + ",&nbsp; " + eq(COS(p.a + "°"), dd(Math.cos(p.a * D2R))) + ",&nbsp; " + eq(TG(p.a + "°"), dd(Math.tan(p.a * D2R)))
     }

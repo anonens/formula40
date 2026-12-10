@@ -215,6 +215,8 @@ main{max-width:1120px;margin:0 auto;padding:6px 20px 60px}
 .fcard:active{transform:scale(.97)}
 .fcard .fig .lb{font-size:22px;stroke-width:5px}
 .fcard .fig .lb.sm{font-size:19px}
+/* картада әріп үлкейеді — вектордың жебесін сәл жоғары көтереміз */
+.fcard .fig .vh{transform:translateY(-4px)}
 .fcard .fig{width:100%;height:auto;aspect-ratio:3/2;margin:0 0 4px;border-radius:14px;background:var(--card2)}
 .fcard .nm{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
 .fcard .ff{font-size:16px;color:var(--ink2);min-height:30px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}

@@ -32,7 +32,6 @@ const dk = (hx, vy) => (vy > 0 ? "n" : "s") + (hx > 0 ? "e" : "w");
 /* OA векторының белгісі B жатқан жаққа емес, қарсы жаққа қойылады */
 const away = (O, A, B) => { const u = unit2(O, A); return u[1] * (B[0] - O[0]) - u[0] * (B[1] - O[1]) > 0 ? -1 : 1; };
 function vPos(A, B, side, off = 13){ const M = mid2(A, B), u = unit2(A, B); return [M[0] + u[1] * side * off, M[1] - u[0] * side * off]; }
-const vLab = (A, B, s, side = 1, off = 13, o = {}, cx) => { const p = vPos(A, B, side, off), w = 6 + 6 * s.length; if(cx) cx.boxes.push([p[0] - w / 2, p[1] - 14, p[0] + w / 2, p[1] + 9]); return vlab(+p[0].toFixed(1), +(p[1] + 6).toFixed(1), s, o); };
 
 /* ---------- бүтін жауапқа арналған тізімдер ---------- */
 const PY2 = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [9, 12, 15], [8, 15, 17]];
@@ -46,8 +45,10 @@ const snap = (x, y) => [clamp(Math.round((x - PG.O[0]) / PG.u), PG.x0, PG.x1), c
 const nz = p => (p[0] || p[1]) ? p : [1, 0];
 const dragPt = (kx, ky, noZero) => ({at: p => PG.G(p[kx], p[ky]), set: (p, x, y) => { let q = snap(x, y); if(noZero) q = nz(q); p[kx] = q[0]; p[ky] = q[1]; }});
 
-/* кеңістік: нүктелер, бас нүкте және осьтер кенепке сыяды. Қайтарады {Q, ax, cx} — cx: белгілерді қоюға */
-function fit3(vs, axesOn = true, box = [42, 22, 262, 178], maxU = 30){
+/* кеңістік: нүктелер, бас нүкте және осьтер кенепке сыяды. Қайтарады {Q, ax, cx, oLab} — cx: белгілерді қоюға.
+   rays: true — vs бас нүктеден шығатын векторлар (бұрыштың доғасы да O-ның жанында), не 3D кесінділер тізімі [[p, q], …];
+   осьтердің x, y, z белгілері оларға тимейтін жерге қойылады */
+function fit3(vs, axesOn = true, rays = false, box = [42, 22, 262, 178], maxU = 30){
   const ext = [0, 1, 2].map(i => Math.max(1, ...vs.map(w => w[i])) + .9);
   const all = vs.concat([[0, 0, 0]], axesOn ? [[ext[0], 0, 0], [0, ext[1], 0], [0, 0, ext[2]]] : []);
   const Q1 = OBQ([0, 0], 1), pts = all.map(w => Q1(...w));
@@ -55,11 +56,29 @@ function fit3(vs, axesOn = true, box = [42, 22, 262, 178], maxU = 30){
   const W = box[2] - box[0], H = box[3] - box[1], u = Math.min(W / (x1 - x0), H / (y1 - y0), maxU);
   const O = [box[0] + (W - (x1 - x0) * u) / 2 - x0 * u, box[1] + (H - (y1 - y0) * u) / 2 - y0 * u], Q = OBQ(O, u), o = Q(0, 0, 0);
   const cx = {segs: [], boxes: []};
+  let ax = "";
   if(axesOn){
-    cx.segs.push([o, Q(ext[0], 0, 0)], [o, Q(0, ext[1], 0)], [o, Q(0, 0, ext[2])]);
-    cx.boxes.push(...[Q(ext[0] + .55, 0, 0), Q(0, ext[1] + .5, 0), Q(0, 0, ext[2] + .45)].map(p => [p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 9]), [o[0] - 15, o[1] - 16, o[0] - 3, o[1] - 2]);
+    const tips = [Q(ext[0], 0, 0), Q(0, ext[1], 0), Q(0, 0, ext[2])], defs = [Q(ext[0] + .55, 0, 0), Q(0, ext[1] + .5, 0), Q(0, 0, ext[2] + .45)];
+    const avoid = tips.map(T => [o, T]).concat(rays === true ? vs.map(w => [o, Q(...w)]) : rays ? rays.map(([p, q]) => [Q(...p), Q(...q)]) : []);
+    ax = axes3(O, u, ...ext, false, false);
+    ["x", "y", "z"].forEach((s, k) => {
+      const T = tips[k], d = unit2(o, T), n = [-d[1], d[0]], D = defs[k];
+      let best = null;
+      [D, add(D, n, 10), add(D, n, -10), add(T, d, 20), add(add(T, d, 12), n, 13), add(add(T, d, 12), n, -13)].forEach((p, i) => {
+        const b = [p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 9], b2 = [b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4];
+        let pen = i * .1 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+        for(const [P, R] of avoid) if(segHitsBox(P, R, b)) pen += 3; else if(rays && segHitsBox(P, R, b2)) pen += 1;
+        if(rays === true && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[2]), Math.max(b[1] - o[1], 0, o[1] - b[3])) < 26) pen += 3;
+        if(!best || pen < best.pen) best = {pen, p, b};
+      });
+      cx.boxes.push(best.b);
+      ax += labAt(best.p, s, {sm: true});
+    });
+    cx.segs.push(...tips.map(T => [o, T]));
+    cx.boxes.push(dotBox(o, 3));
   }
-  return {Q, ax: axesOn ? axes3(O, u, ...ext) : "", cx};
+  /* «O» белгісі ең соңында қойылады (oLab), басқа белгілер мен сызықтардан бос жерге */
+  return {Q, ax, cx, oLab: c => axesOn ? placeLab(o, "O", c, "nw w n sw ne se s e") : ""};
 }
 /* қораптың 12 қыры (белгілер оларды қимасын деп) */
 const EDGES = [[[0,0,0],[1,0,0]],[[0,0,0],[0,1,0]],[[0,0,0],[0,0,1]],[[1,0,0],[1,1,0]],[[1,0,0],[1,0,1]],[[0,1,0],[1,1,0]],[[0,1,0],[0,1,1]],[[0,0,1],[1,0,1]],[[0,0,1],[0,1,1]],[[1,1,0],[1,1,1]],[[1,0,1],[1,1,1]],[[0,1,1],[1,1,1]]];
@@ -85,12 +104,64 @@ function diag3(w, o = {}){
   if(o.nums) g += edgeLabC(Q(a, 0, 0), Q(a, b, 0), C, String(Math.abs(w[1])), cx) + edgeLabC(Q(a, 0, 0), Q(a, 0, c), C, String(Math.abs(w[2])), cx) + edgeLabC(Q(0, b, 0), Q(a, b, 0), C, String(Math.abs(w[0])), cx);
   if(o.A) g += clP(O, o.A, cx, "nw w n");
   if(o.B) g += clP(T, o.B, cx, "se e s");
-  return g;
+  return g + (o.A ? "" : F.oLab(cx));
 }
-/* бір нүктеден салынған екі вектор: жазықтықта немесе кеңістікте */
+/* бір нүктеден салынған екі вектор: жазықтықта немесе кеңістікте. cx — белгілерді қоюға (осьтер мен векторлар), oLab — «O» белгісі */
 function twoV(a, b){
-  if(a.length === 3){ const F = fit3([a, b]); return {g: F.ax, O: F.Q(0, 0, 0), A: F.Q(...a), B: F.Q(...b)}; }
-  const P0 = plane([a, b]); return {g: P0.grid, O: P0.G(0, 0), A: P0.G(...a), B: P0.G(...b)};
+  let r;
+  if(a.length === 3){ const F = fit3([a, b], true, true); r = {g: F.ax, O: F.Q(0, 0, 0), A: F.Q(...a), B: F.Q(...b), cx: F.cx, oLab: F.oLab}; }
+  else { const P0 = plane([a, b]); r = {g: P0.axes, O: P0.G(0, 0), A: P0.G(...a), B: P0.G(...b), cx: P0.ctx(), oLab: P0.oLab}; }
+  r.cx.segs.push([r.O, r.A], [r.O, r.B]);
+  return r;
+}
+/* вектордың белгісі бос орынға: ортасынан бастап, екі жағын да қарайды — осьтерді, векторларды, басқа белгілерді қимасын */
+function vLabC(A, B, s, cx, side = 1, o = {}){
+  const {p, b} = vSpot(A, B, s, cx, side);
+  cx.boxes.push(b);
+  return vlab(+p[0].toFixed(1), +(p[1] + 6).toFixed(1), s, o);
+}
+/* вектордың белгісінің орны (p — белгінің ортасы, b — қорабы); cx-ке ештеңе қоспайды */
+function vSpot(A, B, s, cx, side = 1){
+  const w = 6 + 6 * s.length, u = unit2(A, B);
+  let best = null;
+  for(const t of [.5, .62, .38, .74, .26, .86, .14]) for(const sd of [side, -side]){
+    /* белгінің қорабы (−14…+9 тігінен, ±w/2 көлденеңінен) векторды қимайтын ең кіші шегініс */
+    const ny = -u[0] * sd, off0 = 3 + Math.abs(u[1]) * w / 2 + (ny > 0 ? 14 * ny : -9 * ny);
+    for(const k of [0, 4, 9, 15]){
+    const off = off0 + k, M = lerp2(A, B, t), p = [M[0] + u[1] * sd * off, M[1] - u[0] * sd * off], b = [p[0] - w / 2, p[1] - 14, p[0] + w / 2, p[1] + 9];
+    let pen = Math.abs(t - .5) * 1.2 + (sd !== side) * .8 + k * .05 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+    for(const [P, Q] of cx.segs) if(segHitsBox(P, Q, b)) pen += 3;
+    for(const c of cx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 5;
+    if(!best || pen < best.pen) best = {pen, p, b};
+  } }
+  return best;
+}
+/* бұрыштың белгісі бос орынға; доғасы мен белгісі cx-ке қосылады (кейінгі белгілер оларды қимасын) */
+function angL(V, A, B, r, c, s, cx, lr, o){
+  const p = s ? angSpot(V, A, B, s, cx, r, lr) : null, w = 8.6 * String(s).length + 4, [a0, d] = angSpan(V, A, B);
+  for(let k = 0; k < 8; k++) cx.segs.push([polar(V, r, a0 + d * k / 8), polar(V, r, a0 + d * (k + 1) / 8)]);
+  if(s) cx.boxes.push([p[0] - w / 2, p[1] - 8, p[0] + w / 2, p[1] + 9]);
+  return angMark(V, A, B, r, c, s, o, p);
+}
+/* тік бұрыштың белгісі + оның екі қабырғасы cx-ке (белгілер оған тимесін) */
+function raC(p, d1, d2, cx, s = 10, o){
+  const a = add(p, d1, s), b = add(a, d2, s), c = add(p, d2, s);
+  cx.segs.push([a, b], [b, c]);
+  return ra(p, d1, d2, o, s);
+}
+/* катеттің белгісі (көлденең не тік PQ кесіндісі): ортасынан бастап бос орынға. side: +1 — астына/оңға, −1 — үстіне/солға */
+function legLabC(P, Q, html, cx, side = 1, o = {}){
+  const hz = Math.abs(P[1] - Q[1]) < Math.abs(P[0] - Q[0]), dd = /baseline-shift="sub"/.test(html) ? 5 : 0;
+  let best = null;
+  for(const t of [.5, .44, .56, .38, .62, .32, .68, .26, .74]) for(const sd of [side, -side]) for(const k of [0, 6, 12]){
+    const M = lerp2(P, Q, t), x = hz ? M[0] : M[0] + (7 + k) * sd, y = hz ? M[1] + (sd > 0 ? 16 + k : -7 - k - dd) : M[1] + 5, a = hz ? "middle" : sd > 0 ? "start" : "end", b = lbBox(x, y, html, a);
+    let pen = Math.abs(t - .5) * 2 + (sd !== side) * .8 + k * .08 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+    for(const [S0, S1] of cx.segs) if(segHitsBox(S0, S1, b)) pen += 3;
+    for(const c of cx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 5;
+    if(!best || pen < best.pen) best = {pen, x, y, a, b};
+  }
+  cx.boxes.push(best.b);
+  return labH(+best.x.toFixed(1), +best.y.toFixed(1), html, Object.assign({}, o, {a: best.a}));
 }
 /* «x₂ − x₁» белгісі; орнын cx-ке жазады */
 const D21 = (s) => `${tsub(s, 2)} − ${tsub(s, 1)}`;
@@ -100,52 +171,55 @@ function fixLab(x, y, html, cx, o = {}){ x = +x.toFixed(1); y = +y.toFixed(1); c
 Object.assign(FIG, {
   vcoord(Lb){
     if(Lb.sum){
-      const [a, b] = Lb.sum, c = [a[0] + b[0], a[1] + b[1]], P0 = plane([a, c]), G = P0.G, O = G(0, 0), A = G(...a), C = G(...c);
-      return P0.grid + arrow(O, A, "vec2") + arrow(A, C, "vec3") + arrow(O, C, "vec") + vLab(O, A, "a", away(O, A, C)) + vLab(A, C, "b", away(A, C, O)) + vLab(O, C, "a + b", away(O, C, A), 15) + dotAt(O);
+      const [a, b] = Lb.sum, c = [a[0] + b[0], a[1] + b[1]], P0 = plane([a, c]), G = P0.G, O = G(0, 0), A = G(...a), C = G(...c), cx = P0.ctx();
+      cx.segs.push([O, A], [A, C], [O, C]);
+      return P0.axes + arrow(O, A, "vec2") + arrow(A, C, "vec3") + arrow(O, C, "vec") + vLabC(O, C, "a + b", cx, away(O, C, A)) + vLabC(O, A, "a", cx, away(O, A, C)) + vLabC(A, C, "b", cx, away(A, C, O)) + dotAt(O) + P0.oLab(cx);
     }
     const dflt = !Lb.pts, [p, q] = L(Lb, "pts", [[4, 1], [8, 4]]), d = [q[0] - p[0], q[1] - p[1]];
     /* шығарылуда векторды бас нүктеге көшіреміз, сондықтан тор оның ұшын да қамтиды; оң жақта белгіге орын қалдырамыз */
     const P0 = dflt ? plane([p, q, d], 1, [24, 26, 232, 182]) : plane([p, q]), G = P0.G, A = G(...p), B = G(...q), K = G(q[0], p[1]), u = P0.u, cx = P0.ctx();
     const sx = d[0] >= 0 ? 1 : -1, sy = d[1] >= 0 ? 1 : -1;
     cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B));
-    let g = P0.grid;
+    if(dflt) cx.segs.push([A, K], [K, B], [G(0, 0), G(...d)]);
+    const pl = clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy));
+    let g = P0.axes;
     if(dflt){
       const D = G(...d);
-      cx.segs.push([A, K], [K, B], [G(0, 0), D]);
       g += segD(A, K, "ln o w", {"data-v": "2"}) + segD(K, B, "ln i w", {"data-v": "2"});
-      g += fixLab((A[0] + K[0]) / 2, A[1] + (sy > 0 ? 15 : -7), D21("x"), cx, {v: "3"});
-      g += fixLab(K[0] + 7 * sx, (K[1] + B[1]) / 2 + 5, D21("y"), cx, {a: sx > 0 ? "start" : "end", v: "4"});
+      g += legLabC(A, K, D21("x"), cx, sy > 0 ? 1 : -1, {v: "3"});
+      g += legLabC(K, B, D21("y"), cx, sx, {v: "4"});
       /* 5: векторды бас нүктеге көшіреміз — ұшы (x₂ − x₁; y₂ − y₁) нүктесіне түседі */
       g += `<g data-v="5" data-tf="1:translate(0px,0px)|5:translate(${+(-p[0] * u).toFixed(2)}px,${+(p[1] * u).toFixed(2)}px)">${arrow(A, B, "vec")}${dotAt(B)}</g>`;
-      g += fixLab(D[0], D[1] + (sy > 0 ? -10 : 20), `(${D21("x")}; ${D21("y")})`, cx, {v: "5"});
+      g += fixLab(D[0] - 8, D[1] + (sy > 0 ? -16 : 24), `(${D21("x")}; ${D21("y")})`, cx, {v: "5"});
     }
     g += arrow(A, B, "vec") + dotAt(A) + dotAt(B);
-    return g + clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy));
+    return g + pl + P0.oLab(cx);
   },
   vlen(Lb){
     if(Lb.w3) return diag3(Lb.w3, {nums: true});
     const w = L(Lb, "w", [4, 3]), P0 = plane([w]), G = P0.G, O = G(0, 0), T = G(...w), K = G(w[0], 0), cx = P0.ctx();
     const sx = Math.sign(w[0]) || 1, sy = Math.sign(w[1]) || 1, lx = L(Lb, "x", "|x|"), ly = L(Lb, "y", "|y|");
     cx.segs.push([O, T], [K, T]); cx.boxes.push(dotBox(T));
-    let g = P0.grid + poly([O, K, T], "sh", {"data-v": "2"}) + ra(K, [-sx, 0], [0, -sy], {"data-v": "2"}, 7);
+    const tl = clP(T, L(Lb, "t", "(x; y)"), cx, dk(sx, sy) + (sy > 0 ? " n" : " s"));
+    let g = P0.axes + poly([O, K, T], "sh", {"data-v": "2"}) + raC(K, [-sx, 0], [0, -sy], cx, 7, {"data-v": "2"});
     g += segD(O, K, "ln o w", {"data-v": "2"}) + segD(K, T, "ln i w", {"data-v": "2"});
-    g += fixLab((O[0] + K[0]) / 2, O[1] + (sy > 0 ? 17 : -7), ch(lx), cx, {v: "2"});
-    g += fixLab(K[0] + 7 * sx, (K[1] + T[1]) / 2 + 5, ch(ly), cx, {a: sx > 0 ? "start" : "end", v: "2"});
-    g += arrow(O, T, "vec") + vLab(O, T, "a", away(O, T, K), 14, {}, cx) + dotAt(T) + clP(T, L(Lb, "t", "(x; y)"), cx, dk(sx, sy) + (sy > 0 ? " n" : " s"));
+    g += legLabC(O, K, ch(lx), cx, sy > 0 ? 1 : -1, {v: "2"});
+    g += legLabC(K, T, ch(ly), cx, sx, {v: "2"});
+    g += arrow(O, T, "vec") + vLabC(O, T, "a", cx, away(O, T, K)) + dotAt(T) + tl + P0.oLab(cx);
     if(Lb.w) return g;
     /* 4: кеңістікте — Пифагорды екі рет: алдымен табанның диагоналі, сосын қораптың диагоналі */
     return `<g data-v="1-3">${g}</g><g data-v="4">${diag3([2, 4, 3], {legs: "4"})}</g>`;
   },
   midp(Lb){
     if(Lb.p3){
-      const [p, q] = Lb.p3, F = fit3([p, q]), cx = F.cx, A = F.Q(...p), B = F.Q(...q), M = mid2(A, B);
+      const [p, q] = Lb.p3, F = fit3([p, q], true, [[p, q]]), cx = F.cx, A = F.Q(...p), B = F.Q(...q), M = mid2(A, B);
       cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B), dotBox(M));
       return F.ax + seg(A, B, "ln w") + ticks(A, M, 1) + ticks(M, B, 1) + dotAt(A) + dotAt(B) + dotC(M)
-        + clP(A, "A", cx, dk(A[0] - M[0], M[1] - A[1])) + clP(B, "B", cx, dk(B[0] - M[0], M[1] - B[1])) + clP(M, "M", cx, "n s");
+        + clP(A, "A", cx, dk(A[0] - M[0], M[1] - A[1])) + clP(B, "B", cx, dk(B[0] - M[0], M[1] - B[1])) + clP(M, "M", cx, "n s") + F.oLab(cx);
     }
     const dflt = !Lb.pts, [p, q] = L(Lb, "pts", [[1, 1], [7, 5]]), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], P0 = plane([p, q]), G = P0.G, A = G(...p), B = G(...q), M = G(...m), cx = P0.ctx();
     cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B), dotBox(M));
-    let g = P0.grid + seg(A, B, "ln w");
+    let g = P0.axes + seg(A, B, "ln w");
     g += seg(A, M, "ln o w", {"data-v": "2"}) + seg(M, B, "ln o w", {"data-v": "2"}) + ticks(A, M, 1, {"data-v": "2"}) + ticks(M, B, 1, {"data-v": "2"});
     if(dflt){
       const o3 = {"data-v": "3"}, o4 = {"data-v": "4"}, X0 = P0.O[1], Y0 = P0.O[0];
@@ -155,57 +229,85 @@ Object.assign(FIG, {
     }
     g += dotAt(A) + dotAt(B) + dotC(M);
     const sx = Math.sign(q[0] - p[0]) || 1, sy = Math.sign(q[1] - p[1]) || 1;
-    return g + clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy)) + clP(M, L(Lb, "M", "M"), cx, dk(sy, -sx) + " " + dk(-sy, sx));
+    return g + clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy)) + clP(M, L(Lb, "M", "M"), cx, dk(sy, -sx) + " " + dk(-sy, sx)) + P0.oLab(cx);
   },
   dot(Lb){
-    const [a, b] = L(Lb, "ab", [[5, 1], [2, 4]]), {g: g0, O, A, B} = twoV(a, b);
-    let g = g0 + poly([O, A, B], "sh", {"data-v": "3"}) + angMark(O, A, B, 20, "o", "φ", null, 33);
-    g += arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLab(O, A, "a", away(O, A, B)) + vLab(O, B, "b", away(O, B, A));
-    g += `<g data-v="2">${arrow(A, B, "vec")}</g>` + vLab(A, B, "b − a", away(A, B, O), 15, {v: "2"});
-    return g + dotAt(O);
+    const [a, b] = L(Lb, "ab", [[5, 1], [2, 4]]), V = twoV(a, b), {O, A, B, cx} = V;
+    cx.segs.push([A, B]);
+    let g = V.g + poly([O, A, B], "sh", {"data-v": "3"}) + angL(O, A, B, 20, "o", "φ", cx, 33);
+    g += arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLabC(O, A, "a", cx, away(O, A, B)) + vLabC(O, B, "b", cx, away(O, B, A));
+    g += `<g data-v="2">${arrow(A, B, "vec")}</g>` + vLabC(A, B, "b − a", cx, away(A, B, O), {v: "2"});
+    return g + dotAt(O) + V.oLab(cx);
   },
   dist(Lb){
     if(Lb.p3) return diag3(Lb.p3, {axes: false, nums: true, A: "A", B: "B"});
     const [p, q] = L(Lb, "pts", [[1, 1], [5, 4]]), P0 = plane([p, q]), G = P0.G, A = G(...p), B = G(...q), K = G(q[0], p[1]), cx = P0.ctx();
     const sx = q[0] >= p[0] ? 1 : -1, sy = q[1] >= p[1] ? 1 : -1;
     cx.segs.push([A, B], [A, K], [K, B]); cx.boxes.push(dotBox(A), dotBox(B));
-    let g = P0.grid + poly([A, K, B], "sh", {"data-v": "2"}) + ra(K, [-sx, 0], [0, -sy], {"data-v": "2"}, 7);
+    const pl = clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy));
+    let g = P0.axes + poly([A, K, B], "sh", {"data-v": "2"}) + raC(K, [-sx, 0], [0, -sy], cx, 7, {"data-v": "2"});
     g += segD(A, K, "ln o w", {"data-v": "2"}) + segD(K, B, "ln i w", {"data-v": "2"});
-    g += fixLab((A[0] + K[0]) / 2, A[1] + (sy > 0 ? 16 : -7), ch(L(Lb, "dx", "")) || D21("x"), cx, {v: "2"});
-    g += fixLab(K[0] + 7 * sx, (K[1] + B[1]) / 2 + 5, ch(L(Lb, "dy", "")) || D21("y"), cx, {a: sx > 0 ? "start" : "end", v: "2"});
+    g += legLabC(A, K, ch(L(Lb, "dx", "")) || D21("x"), cx, sy > 0 ? 1 : -1, {v: "2"});
+    g += legLabC(K, B, ch(L(Lb, "dy", "")) || D21("y"), cx, sx, {v: "2"});
     g += seg(A, B, "ln w", {"data-v": "1-1"}) + `<g data-v="2">${arrow(A, B, "vec")}</g>` + seg(A, B, "ln o w", {"data-v": "3"});
-    return g + dotAt(A) + dotAt(B) + clP(A, L(Lb, "A", "A"), cx, dk(-sx, -sy)) + clP(B, L(Lb, "B", "B"), cx, dk(sx, sy));
+    return g + dotAt(A) + dotAt(B) + pl + P0.oLab(cx);
   },
   vcos(Lb){
-    const [a, b] = L(Lb, "ab", [[5, 1], [2, 4]]), {g: g0, O, A, B} = twoV(a, b);
-    return g0 + angMark(O, A, B, 22, "o", L(Lb, "ph", "φ"), null, 36) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLab(O, A, "a", away(O, A, B)) + vLab(O, B, "b", away(O, B, A)) + dotAt(O);
+    const [a, b] = L(Lb, "ab", [[5, 1], [2, 4]]), V = twoV(a, b), {O, A, B, cx} = V;
+    return V.g + angL(O, A, B, 22, "o", L(Lb, "ph", "φ"), cx, 36) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLabC(O, A, "a", cx, away(O, A, B)) + vLabC(O, B, "b", cx, away(O, B, A)) + dotAt(O) + V.oLab(cx);
   },
   perp(Lb){
     const P0 = plane([[4, 1], [-1, 4]]), G = P0.G, O = G(0, 0), A = G(4, 1), B = G(-1, 4), th = 28 * D2R;
     const rot = p => [O[0] + (p[0] - O[0]) * Math.cos(th) - (p[1] - O[1]) * Math.sin(th), O[1] + (p[0] - O[0]) * Math.sin(th) + (p[1] - O[1]) * Math.cos(th)];
-    const lp = vPos(O, B, away(O, B, A), 13), lq = rot(lp), org = `${+O[0].toFixed(2)}px ${+O[1].toFixed(2)}px`;
-    let g = P0.grid + angMark(O, A, rot(B), 18, "k", "", {"data-v": "1-1"}) + ra(O, unit2(O, A), unit2(O, B), {"data-v": "2"}, 10);
-    g += arrow(O, A, "vec2") + vLab(O, A, "a", away(O, A, B));
+    const org = `${+O[0].toFixed(2)}px ${+O[1].toFixed(2)}px`, cx = P0.ctx();
+    cx.segs.push([O, A], [O, B], [O, rot(B)]);
+    /* b-ның белгісі соңғы (тік) күйіне қарай қойылады, 1-қадамда вектормен бірге бұрылған */
+    const sb = vSpot(O, B, "b", cx, away(O, B, A)), sq1 = vSpot(O, rot(B), "b", cx, away(O, rot(B), A)), lp = sb.p, lq = sq1.p;
+    cx.boxes.push(sb.b, sq1.b);
+    let g = P0.axes + angMark(O, A, rot(B), 18, "k", "", {"data-v": "1-1"}) + raC(O, unit2(O, A), unit2(O, B), cx, 10, {"data-v": "2"});
+    g += arrow(O, A, "vec2") + vLabC(O, A, "a", cx, away(O, A, B));
     /* 1-қадамда b сүйір бұрышта тұр, 2-қадамда 90°-қа дейін бұрылады */
     g += `<g data-tf="1:rotate(28deg)|2:rotate(0deg)" data-origin="${org}">${arrow(O, B, "vec3")}</g>`;
     g += `<g data-tf="1:translate(${+(lq[0] - lp[0]).toFixed(2)}px,${+(lq[1] - lp[1]).toFixed(2)}px)|2:translate(0px,0px)">${vlab(+lp[0].toFixed(1), +(lp[1] + 6).toFixed(1), "b")}</g>`;
-    return g + dotAt(O);
+    return g + dotAt(O) + P0.oLab(cx);
   },
   circeq(Lb){
     const dflt = !Lb.c, [a, b] = L(Lb, "c", [3, 2]), R = L(Lb, "r", 2), P0 = plane([[a - R, b - R], [a + R, b + R]], .4), G = P0.G, C = G(a, b), u = P0.u, cx = P0.ctx();
-    const t = L(Lb, "ang", .7), M = G(a + R * Math.cos(t), b + R * Math.sin(t)), K = [M[0], C[1]], org = `${+C[0].toFixed(2)}px ${+C[1].toFixed(2)}px`;
-    cx.segs.push(...ringSegs(C, R * u), [C, M]); cx.boxes.push(dotBox(C), dotBox(M));
-    let g = P0.grid + circ(C, R * u, "ln o w");
-    if(dflt){
-      cx.segs.push([C, K], [K, M]);
-      g += poly([C, K, M], "sh", {"data-v": "3"}) + ra(K, [-1, 0], [0, -1], {"data-v": "3"}, 6) + segD(C, K, "ln o w", {"data-v": "3"}) + segD(K, M, "ln i w", {"data-v": "3"});
-      g += fixLab((C[0] + K[0]) / 2, C[1] + 16, ch("x − a"), cx, {v: "3"}) + fixLab(K[0] + 6, (K[1] + M[1]) / 2 + 5, ch("y − b"), cx, {a: "start", v: "3"});
+    /* радиустың бағыты: берілмесе — радиустың белгісі мен ұшы осьтерге тимейтін жақ (C белгісі сол жақ төменде) */
+    let t = L(Lb, "ang", dflt ? .7 : null);
+    if(t === null){
+      let best = null;
+      [.7, 2.44, -.7, -2.44, .35, 2.79, -.35, -2.79, 1.1, 2.04, -1.1, -2.04].forEach((tt, i) => {
+        const M0 = G(a + R * Math.cos(tt), b + R * Math.sin(tt)), q = vPos(C, M0, away(C, M0, [M0[0], C[1]]), 10), bx = lbBox(q[0], q[1] + 5, ch(L(Lb, "R", "R")));
+        let pen = i * .05 + (Math.cos(tt) < 0 && Math.sin(tt) < 0) * .5;
+        for(const [P, Q] of cx.segs){ if(segHitsBox(P, Q, bx)) pen += 3; if(segHitsBox(P, Q, dotBox(M0, 8))) pen += 1; }
+        if(!best || pen < best.pen) best = {pen, tt};
+      });
+      t = best.tt;
     }
+    const M = G(a + R * Math.cos(t), b + R * Math.sin(t)), K = [M[0], C[1]], org = `${+C[0].toFixed(2)}px ${+C[1].toFixed(2)}px`;
+    cx.segs.push(...ringSegs(C, R * u), [C, M]); cx.boxes.push(dotBox(C), dotBox(M));
+    if(dflt) cx.segs.push([C, K], [K, M]);
+    let g = P0.axes + circ(C, R * u, "ln o w");
+    /* радиустың белгісі: радиустың бойынан бос орын (ортасына жақын, K-дан алыс жақ) */
+    const rl = L(Lb, "R", "R"), rw = LBW(ch(rl)), ru = unit2(C, M), rs = away(C, M, K);
+    let rb = null;
+    for(const tt of [.5, .38, .62, .26, .74]) for(const sd of [rs, -rs]) for(const k of [0, 4]){
+      const off = 3 + Math.abs(ru[1]) * rw / 2 + Math.abs(ru[0]) * 7 + k, Mm = lerp2(C, M, tt), q = [Mm[0] + ru[1] * sd * off, Mm[1] - ru[0] * sd * off], bx = [q[0] - rw / 2, q[1] - 7, q[0] + rw / 2, q[1] + 7];
+      let pen = Math.abs(tt - .5) * 1.2 + (sd !== rs) * .8 + k * .05;
+      for(const [P, Q] of cx.segs) if(segHitsBox(P, Q, bx)) pen += 3;
+      for(const c of cx.boxes) if(bx[0] < c[2] && c[0] < bx[2] && bx[1] < c[3] && c[1] < bx[3]) pen += 5;
+      if(!rb || pen < rb.pen) rb = {pen, q, bx};
+    }
+    cx.boxes.push([rb.bx[0] - 3, rb.bx[1] - 2, rb.bx[2] + 3, rb.bx[3] + 2]);
+    if(dflt){
+      g += poly([C, K, M], "sh", {"data-v": "3"}) + raC(K, [-1, 0], [0, -1], cx, 6, {"data-v": "3"}) + segD(C, K, "ln o w", {"data-v": "3"}) + segD(K, M, "ln i w", {"data-v": "3"});
+      g += legLabC(C, K, ch("x − a"), cx, 1, {v: "3"}) + legLabC(K, M, ch("y − b"), cx, 1, {v: "3"});
+    }
+    const pl = clP(C, L(Lb, "C", "C(a; b)"), cx, "sw s w") + clP(M, L(Lb, "M", "M(x; y)"), cx, dk(Math.cos(t), Math.sin(t)) + (Math.sin(t) > 0 ? " n" : " s"));
     /* 2: M шеңберді бір айналып шығады — қай жерде тұрса да, центрден R қашықтықта */
-    const rl = L(Lb, "R", "R"), rp = vPos(C, M, away(C, M, K), 10);
-    cx.boxes.push(lbBox(rp[0], rp[1] + 5, ch(rl)));
-    g += `<g data-tf="1:rotate(0deg)|2:rotate(-360deg)" data-origin="${org}">${seg(C, M, "ln w")}${dotC(M)}${cl(rp[0], rp[1] + 5, rl)}</g>`;
-    return g + dotAt(C) + clP(C, L(Lb, "C", "C(a; b)"), cx, "sw s w") + clP(M, L(Lb, "M", "M(x; y)"), cx, dk(Math.cos(t), Math.sin(t)) + (Math.sin(t) > 0 ? " n" : " s"));
+    g += `<g data-tf="1:rotate(0deg)|2:rotate(-360deg)" data-origin="${org}">${seg(C, M, "ln w")}${dotC(M)}${cl(rb.q[0], rb.q[1] + 4, rl)}</g>`;
+    return g + dotAt(C) + pl + P0.oLab(cx);
   },
   kperp(Lb){
     const P0 = plane([[-1, -1], [6, 5]], 0), G = P0.G, S0 = [2, 2.5], f1 = x => S0[1] + 2 * (x - S0[0]), f2 = x => S0[1] - .5 * (x - S0[0]);
@@ -257,7 +359,7 @@ const VEC_F = [
           work: eq(i ? Y2 : X2, A[i] + " + " + mn(d[i]), k)};
       }
       let a, b;
-      do { a = [nz0(-5, 5), nz0(-5, 5)]; b = [nz0(-5, 5), nz0(-5, 5)]; } while(a[i] + b[i] < 1);
+      do { a = [nz0(-5, 5), nz0(-5, 5)]; b = [nz0(-5, 5), nz0(-5, 5)]; } while(a[i] + b[i] < 1 || a[0] * b[1] === a[1] * b[0]);
       const k = a[i] + b[i];
       return {labels: {sum: [a, b]}, step: 1, data: a_ + pt(...a) + ", " + b_ + pt(...b), q: a_ + " + " + b_ + " қосындысының " + w + " координатасын табыңыз.",
         ans: ans(k), wrong: [ans(Math.abs(a[i] - b[i]) || k + 2), ans(Math.abs(a[i] * b[i]) || k + 3), ans(k + 1)],
@@ -269,7 +371,7 @@ const VEC_F = [
       drag: [dragPt("ax", "ay"), dragPt("bx", "by")],
       draw: p => { const A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by), K = PG.G(p.bx, p.ay), cx = PG.ctx(), sx = p.bx >= p.ax ? 1 : -1, sy = p.by >= p.ay ? 1 : -1;
         cx.segs.push([A, B], [A, K], [K, B]); cx.boxes.push(dotBox(A), dotBox(B));
-        return PG.grid + seg(A, K, "ln o w") + seg(K, B, "ln i w") + arrow(A, B, "vec") + dotAt(A) + dotAt(B) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)); },
+        return PG.axes + seg(A, K, "ln o w") + seg(K, B, "ln i w") + arrow(A, B, "vec") + dotAt(A) + dotAt(B) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)) + PG.oLab(cx); },
       out: p => eq(AB_, `(${p.bx} − ${mn(p.ax)}; ${p.by} − ${mn(p.ay)})`.replace(/-/g, "−"), pt(p.bx - p.ax, p.by - p.ay))
     }
   },
@@ -305,8 +407,9 @@ const VEC_F = [
       hint: "Вектордың ұшын жылжытып көр: катеттер өзгереді, ал ұзындығы әрдайым гипотенуза.",
       p: {x: 4, y: 3},
       drag: [dragPt("x", "y", true)],
-      draw: p => { const O = PG.G(0, 0), T = PG.G(p.x, p.y), K = PG.G(p.x, 0);
-        return PG.grid + poly([O, K, T], "sh") + seg(O, K, "ln o w") + seg(K, T, "ln i w") + arrow(O, T, "vec") + dotAt(T); },
+      draw: p => { const O = PG.G(0, 0), T = PG.G(p.x, p.y), K = PG.G(p.x, 0), cx = PG.ctx();
+        cx.segs.push([O, T], [K, T]); cx.boxes.push(dotBox(T));
+        return PG.axes + poly([O, K, T], "sh") + seg(O, K, "ln o w") + seg(K, T, "ln i w") + arrow(O, T, "vec") + dotAt(T) + PG.oLab(cx); },
       out: p => { const s = p.x * p.x + p.y * p.y, r = Math.sqrt(s); return eq(abs(a_), sq(n2(mn(p.x)) + " + " + n2(mn(p.y))), sq(s)).replace(/\(-/g, "(−") + (Number.isInteger(r) ? " = " + r : " ≈ " + fnum(r)); }
     }
   },
@@ -350,7 +453,7 @@ const VEC_F = [
       drag: [dragPt("ax", "ay"), dragPt("bx", "by")],
       draw: p => { const A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by), M = mid2(A, B), cx = PG.ctx(), sx = p.bx >= p.ax ? 1 : -1, sy = p.by >= p.ay ? 1 : -1;
         cx.segs.push([A, B]); cx.boxes.push(dotBox(A), dotBox(B), dotBox(M));
-        return PG.grid + seg(A, B, "ln w") + ticks(A, M, 1) + ticks(M, B, 1) + dotAt(A) + dotAt(B) + dotC(M) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)) + clP(M, "M", cx, dk(sy, -sx) + " " + dk(-sy, sx)); },
+        return PG.axes + seg(A, B, "ln w") + ticks(A, M, 1) + ticks(M, B, 1) + dotAt(A) + dotAt(B) + dotC(M) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)) + clP(M, "M", cx, dk(sy, -sx) + " " + dk(-sy, sx)) + PG.oLab(cx); },
       out: p => ("M(" + fs((p.ax + p.bx) / 2) + "; " + fs((p.ay + p.by) / 2) + `)<span class="pn">${eq(x_, fr(mn(p.ax) + " + " + mn(p.bx), "2"))},&nbsp; ${eq(y_, fr(mn(p.ay) + " + " + mn(p.by), "2"))}</span>`).replace(/\(-/g, "(−")
     }
   },
@@ -386,8 +489,9 @@ const VEC_F = [
       hint: "Векторлардың ұштарын жылжытып көр: бұрыш сүйір болса — көбейтінді оң, доғал болса — теріс, тік болса — нөл.",
       p: {ax: 4, ay: 1, bx: 1, by: 3},
       drag: [dragPt("ax", "ay", true), dragPt("bx", "by", true)],
-      draw: p => { const O = PG.G(0, 0), A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by);
-        return PG.grid + angMark(O, A, B, 18, "o", "") + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLab(O, A, "a", away(O, A, B)) + vLab(O, B, "b", away(O, B, A)) + dotAt(O); },
+      draw: p => { const O = PG.G(0, 0), A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by), cx = PG.ctx();
+        cx.segs.push([O, A], [O, B]);
+        return PG.axes + angL(O, A, B, 18, "o", "", cx, 30) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLabC(O, A, "a", cx, away(O, A, B)) + vLabC(O, B, "b", cx, away(O, B, A)) + dotAt(O) + PG.oLab(cx); },
       out: p => { const k = p.ax * p.bx + p.ay * p.by, c = k / Math.hypot(p.ax, p.ay) / Math.hypot(p.bx, p.by);
         return eq(a_ + DOT + b_, mn(p.ax) + "·" + mn(p.bx) + " + " + mn(p.ay) + "·" + mn(p.by), nm(k)).replace(/\(-/g, "(−") + `<span class="pn">${ph} ≈ ${fdeg(Math.acos(clamp(c, -1, 1)) / D2R)} — ${k > 0 ? "сүйір бұрыш" : k < 0 ? "доғал бұрыш" : "тік бұрыш"}</span>`; }
     }
@@ -426,7 +530,7 @@ const VEC_F = [
       drag: [dragPt("ax", "ay"), dragPt("bx", "by")],
       draw: p => { const A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by), K = PG.G(p.bx, p.ay), cx = PG.ctx(), sx = p.bx >= p.ax ? 1 : -1, sy = p.by >= p.ay ? 1 : -1;
         cx.segs.push([A, B], [A, K], [K, B]); cx.boxes.push(dotBox(A), dotBox(B));
-        return PG.grid + poly([A, K, B], "sh") + seg(A, K, "ln o w") + seg(K, B, "ln i w") + seg(A, B, "ln w") + dotAt(A) + dotAt(B) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)); },
+        return PG.axes + poly([A, K, B], "sh") + seg(A, K, "ln o w") + seg(K, B, "ln i w") + seg(A, B, "ln w") + dotAt(A) + dotAt(B) + clP(A, "A", cx, dk(-sx, -sy)) + clP(B, "B", cx, dk(sx, sy)) + PG.oLab(cx); },
       out: p => { const s = (p.bx - p.ax) ** 2 + (p.by - p.ay) ** 2, r = Math.sqrt(s); return eq("AB", sq(n2(mn(p.bx - p.ax)) + " + " + n2(mn(p.by - p.ay))), sq(s)).replace(/\(-/g, "(−") + (Number.isInteger(r) ? " = " + r : " ≈ " + fnum(r)); }
     }
   },
@@ -460,8 +564,9 @@ const VEC_F = [
       hint: "Векторларды жылжытып көр: бұрыш скаляр көбейтінді мен ұзындықтардан табылады.",
       p: {ax: 4, ay: 0, bx: 2, by: 2},
       drag: [dragPt("ax", "ay", true), dragPt("bx", "by", true)],
-      draw: p => { const O = PG.G(0, 0), A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by);
-        return PG.grid + angMark(O, A, B, 20, "o", "φ", null, 33) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + dotAt(O); },
+      draw: p => { const O = PG.G(0, 0), A = PG.G(p.ax, p.ay), B = PG.G(p.bx, p.by), cx = PG.ctx();
+        cx.segs.push([O, A], [O, B]);
+        return PG.axes + angL(O, A, B, 20, "o", "φ", cx, 33) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + dotAt(O) + PG.oLab(cx); },
       out: p => { const k = p.ax * p.bx + p.ay * p.by, la = p.ax ** 2 + p.ay ** 2, lb = p.bx ** 2 + p.by ** 2, c = k / Math.sqrt(la * lb);
         return eq(COS + ph, fr(nm(k), sq(la) + DOT + sq(lb))) + " " + approx(c) + `<span class="pn">${ph} ≈ ${fdeg(Math.acos(clamp(c, -1, 1)) / D2R)}</span>`; }
     }
@@ -494,8 +599,9 @@ const VEC_F = [
       hint: "b векторының ұшын жылжытып көр: скаляр көбейтінді нөлге тең болғанда, векторлар перпендикуляр болады.",
       p: {bx: -2, by: 3},
       drag: [dragPt("bx", "by", true)],
-      draw: p => { const O = PG.G(0, 0), A = PG.G(3, 1), B = PG.G(p.bx, p.by), k = 3 * p.bx + p.by;
-        return PG.grid + seg(PG.G(-1, 3), PG.G(1, -3), "dash") + (k === 0 ? ra(O, unit2(O, A), unit2(O, B), null, 10) : angMark(O, A, B, 16, "k", "")) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLab(O, A, "a", away(O, A, B)) + vLab(O, B, "b", away(O, B, A)) + dotAt(O); },
+      draw: p => { const O = PG.G(0, 0), A = PG.G(3, 1), B = PG.G(p.bx, p.by), k = 3 * p.bx + p.by, D0 = PG.G(-1, 3), D1 = PG.G(1, -3), cx = PG.ctx();
+        cx.segs.push([O, A], [O, B], [D0, D1]);
+        return PG.axes + seg(D0, D1, "dash") + (k === 0 ? raC(O, unit2(O, A), unit2(O, B), cx) : angL(O, A, B, 16, "k", "", cx, 24)) + arrow(O, A, "vec2") + arrow(O, B, "vec3") + vLabC(O, A, "a", cx, away(O, A, B)) + vLabC(O, B, "b", cx, away(O, B, A)) + dotAt(O) + PG.oLab(cx); },
       out: p => { const k = 3 * p.bx + p.by; return eq(a_ + DOT + b_, "3·" + mn(p.bx) + " + 1·" + mn(p.by), nm(k)).replace(/\(-/g, "(−") + `<span class="pn">${a_}(3; 1) — ${k === 0 ? "перпендикуляр!" : "перпендикуляр емес"}</span>`; }
     }
   },
@@ -533,7 +639,7 @@ const VEC_F = [
       p: {cx: 1, cy: 0, r: 2}, sl: [{k: "r", min: 1, max: 3, lab: "R"}],
       drag: [dragPt("cx", "cy")],
       draw: p => { const C = PG.G(p.cx, p.cy), E = PG.G(p.cx + p.r, p.cy), cx = PG.ctx(); cx.segs.push([C, E], ...ringSegs(C, p.r * PG.u)); cx.boxes.push(dotBox(C));
-        return PG.grid + circ(C, p.r * PG.u, "ln o w") + seg(C, E, "ln") + dotAt(C) + clP(C, "C", cx, "sw nw s n"); },
+        return PG.axes + circ(C, p.r * PG.u, "ln o w") + seg(C, E, "ln") + dotAt(C) + clP(C, "C", cx, "sw nw s n") + PG.oLab(cx); },
       out: p => eq(sqT(x_, p.cx) + " + " + sqT(y_, p.cy), p.r * p.r)
     }
   },
@@ -568,8 +674,8 @@ const VEC_F = [
     play: {
       hint: "Бірінші түзудің бұрыштық коэффициентін өзгертіп көр: перпендикуляр түзудің коэффициенті әрдайым −1 : k₁.",
       p: {k: 2}, sl: [{k: "k", min: -3, max: 3, step: .5, lab: "k₁"}],
-      draw: p => { const G = PG.G, O = G(0, 0), lin = (dx, dy, cls) => { const t = Math.min(dx ? 5 / Math.abs(dx) : 1e9, dy ? 3 / Math.abs(dy) : 1e9); return seg(G(-t * dx, -t * dy), G(t * dx, t * dy), cls); };
-        return PG.grid + lin(1, p.k, "ln o w") + lin(-p.k, 1, "ln i w") + ra(O, unit2(O, G(1, p.k)), unit2(O, G(-p.k, 1)), null, 10) + dotAt(O); },
+      draw: p => { const G = PG.G, O = G(0, 0), cx = PG.ctx(), lin = (dx, dy, cls) => { const t = Math.min(dx ? 5 / Math.abs(dx) : 1e9, dy ? 3 / Math.abs(dy) : 1e9), P = G(-t * dx, -t * dy), Q = G(t * dx, t * dy); cx.segs.push([P, Q]); return seg(P, Q, cls); };
+        return PG.axes + lin(1, p.k, "ln o w") + lin(-p.k, 1, "ln i w") + raC(O, unit2(O, G(1, p.k)), unit2(O, G(-p.k, 1)), cx) + dotAt(O) + PG.oLab(cx); },
       out: p => p.k === 0 ? eq(K1, "0") + `<span class="pn">перпендикуляр түзу — тік түзу (${x_} = 0), оның бұрыштық коэффициенті жоқ</span>` : eq(K1, fs(p.k)) + ",&nbsp; " + eq(K2, "−1 : " + K1) + " " + approx(-1 / p.k) + `<span class="pn">${eq(K1 + DOT + K2, "−1")}</span>`
     }
   }

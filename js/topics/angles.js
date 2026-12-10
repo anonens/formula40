@@ -14,6 +14,12 @@ const kx = k => (k === 1 ? "" : k) + "x";
 const half = (M, n, from) => ({"data-v": String(from || n), "data-tf": `1:rotate(0deg)|${n}:rotate(180deg)`, "data-origin": `${M[0].toFixed(1)}px ${M[1].toFixed(1)}px`});
 const move = (d, n, from) => ({"data-v": String(from || n), "data-tf": `1:translate(0px,0px)|${n}:translate(${d[0].toFixed(1)}px,${d[1].toFixed(1)}px)`});
 const flip = (p, M) => [2 * M[0] - p[0], 2 * M[1] - p[1]];
+/* бұрыштың белгісінің қашықтығы: segs кесінділерін қимайтын, r0-ге ең жақын (сүйір бұрышта алысырақ) */
+const lrOf = (V, A, B, s, segs, r0) => s ? angLabR(V, A, B, s, segs, r0, r0 - 6) : r0;
+/* үшбұрыштың табанындағы бұрыштарды кішірейту коэффициенті: үшінші бұрыш кемінде 46° болсын */
+const sharp = (a, b) => Math.min(1, 134 / (a + b));
+/* үшбұрышқа іштей сызылған шеңбердің центрі — белгіге ең кең орын */
+const inC = T => { const a = len2(T[1], T[2]), b = len2(T[0], T[2]), c = len2(T[0], T[1]), s = a + b + c; return [(a * T[0][0] + b * T[1][0] + c * T[2][0]) / s, (a * T[0][1] + b * T[1][1] + c * T[2][1]) / s]; };
 /* көпбұрыштың төбелері: төменгі қабырғасы көлденең */
 const NG = (n, R = 80, C = [150, 102]) => ngon(C, R, n, 90 + 180 / n);
 /* қабырға саны белгісіз көпбұрыш */
@@ -23,22 +29,30 @@ function openPoly(){
   for(const p of V.slice(0, 6)) g += dotAt(p, null, 2.2);
   return g + lab(150, 110, "n = ?");
 }
-/* параллель түзулер: a (y = 60), b (y = 140), қиюшы c — көлбеулігі th° */
+/* параллель түзулер: a (y = ya), b (y = yb), қиюшы c — көлбеулігі th°.
+   Қиюшы тым жатық болса, түзулер жақындайды — сурет кенепке сыяды. S — белгі қиюға тиіс емес сызықтар */
 function pgeo(th){
-  const k = 40 / Math.tan(th * D2R), A = [150 + k, 60], B = [150 - k, 140], u = unit2(B, A);
-  return {A, B, T0: [B[0] - u[0] * 44, B[1] - u[1] * 44], T1: [A[0] + u[0] * 44, A[1] + u[1] * 44]};
+  const t = Math.tan(th * D2R), h = Math.min(40, 90 * Math.abs(t)), k = h / t, ya = 100 - h, yb = 100 + h;
+  const A = [150 + k, ya], B = [150 - k, yb], u = unit2(B, A), T0 = [B[0] - u[0] * 44, B[1] - u[1] * 44], T1 = [A[0] + u[0] * 44, A[1] + u[1] * 44];
+  return {A, B, ya, yb, u, T0, T1, S: [[[18, ya], [282, ya]], [[18, yb], [282, yb]], [T0, T1]]};
 }
 function pbase(G){
-  return seg([18, 60], [282, 60], "ln") + seg([18, 140], [282, 140], "ln") + seg(G.T0, G.T1, "ln")
-    + path("M52 55 l6 5 l-6 5 M52 135 l6 5 l-6 5", "mk")
-    + lab(274, 52, "a", {sm: true}) + lab(274, 132, "b", {sm: true}) + lab(G.T1[0] + 8, G.T1[1] + 10, "c", {a: "start", sm: true});
+  /* қиюшы жатық болса, оның ұшы a түзуінің оң жағына жетеді — онда «a» белгісі сол жақта */
+  const {ya, yb} = G, r = G.u[0] >= 0, ax = r && G.T1[0] > 236 ? 26 : 274;
+  /* параллельдік белгісі (>) қиюшының қиып өтетін нүктелерінен алыс тұрсын */
+  const mx = [52, 150, 242].reduce((b, x) => Math.min(Math.abs(x - G.A[0]), Math.abs(x - G.B[0])) > Math.min(Math.abs(b - G.A[0]), Math.abs(b - G.B[0])) ? x : b);
+  return seg([18, ya], [282, ya], "ln") + seg([18, yb], [282, yb], "ln") + seg(G.T0, G.T1, "ln")
+    + path(`M${mx} ${ya - 5} l6 5 l-6 5 M${mx} ${yb - 5} l6 5 l-6 5`, "mk")
+    + lab(ax, ya - 8, "a", {sm: true}) + lab(274, yb - 8, "b", {sm: true}) + lab(G.T1[0] + (r ? 8 : -8), G.T1[1] + 10, "c", {a: r ? "start" : "end", sm: true});
 }
+/* G түзулеріндегі V төбесінің бұрышы: белгі сызықтарды қимайды */
+const pAng = (G, V, P1, P2, r, c, s, o, lr) => { const l = lrOf(V, P1, P2, s, G.S, lr); return angMark(V, P1, P2, Math.max(r, l - (lr - r)), c, s, o, l); };
 /* сыбайлас бұрыштың суреті (play үшін де) */
 const OA = [150, 148];
 function adjBase(a, la, lb){
-  const C = polar(OA, 112, -a);
-  return seg([22, 148], [278, 148], "ln") + seg(OA, C, "ln")
-    + angMark(OA, [278, 148], C, 30, "o", la, null, 48) + angMark(OA, C, [22, 148], 25, "i", lb, null, 45) + dotAt(OA);
+  const C = polar(OA, 112, -a), R = [278, 148], W = [22, 148], S = [[W, R], [OA, C]], r1 = lrOf(OA, R, C, la, S, 48), r2 = lrOf(OA, C, W, lb, S, 45);
+  return seg(W, R, "ln") + seg(OA, C, "ln")
+    + angMark(OA, R, C, Math.max(30, r1 - 18), "o", la, null, r1) + angMark(OA, C, W, Math.max(25, r2 - 20), "i", lb, null, r2) + dotAt(OA);
 }
 function vgeo(a){ const O = [150, 100], f2 = 20 - a; return {O, P1: polar(O, 120, 20), P3: polar(O, 120, 200), P2: polar(O, 120, f2), P4: polar(O, 120, f2 + 180)}; }
 
@@ -49,10 +63,11 @@ Object.assign(FIG, {
     let g = path(`M${OA[0]} ${OA[1]} L${OA[0] + 46} ${OA[1]} A46 46 0 0 0 ${OA[0] - 46} ${OA[1]} Z`, "shl", {"data-v": "1-1"});
     g += labAt(polar(OA, 64, -90), "180°", {v: "1-1"});
     g += seg([22, 148], [278, 148], "ln") + segD(OA, C, "ln", {"data-v": "2"});
-    g += angMark(OA, [278, 148], C, 30, "o", L(Lb, "al", "α"), {"data-v": "2"}, 48);
-    g += angMark(OA, C, [22, 148], 25, "i", L(Lb, "be", "β"), {"data-v": "2"}, 45);
+    const la = L(Lb, "al", "α"), lb = L(Lb, "be", "β"), S = [[[22, 148], [278, 148]], [OA, C]], r1 = lrOf(OA, [278, 148], C, la, S, 48), r2 = lrOf(OA, C, [22, 148], lb, S, 45);
+    g += angMark(OA, [278, 148], C, Math.max(30, r1 - 18), "o", la, {"data-v": "2"}, r1);
+    g += angMark(OA, C, [22, 148], Math.max(25, r2 - 20), "i", lb, {"data-v": "2"}, r2);
     g += pathD(`M${OA[0] + 70} ${OA[1]} A70 70 0 0 0 ${OA[0] - 70} ${OA[1]}`, "mk", {"data-v": "3"});
-    g += labAt(polar(OA, 84, side), "180°", {v: "3"});
+    g += labAt(polar(OA, 92, side), "180°", {v: "3"});
     return g + dotAt(OA) + lab(OA[0], OA[1] + 22, "O", {sm: true});
   },
   vert(Lb){
@@ -67,45 +82,54 @@ Object.assign(FIG, {
     return g + dotAt(O);
   },
   paral(Lb){
-    const G = pgeo(L(Lb, "deg", 60)), A = G.A, B = G.B;
+    const G = pgeo(L(Lb, "deg", 60)), A = G.A, B = G.B, La = [18, G.ya], Ra = [282, G.ya], Lb_ = [18, G.yb], Rb = [282, G.yb];
     let g = pbase(G);
-    g += angMark(A, [18, 60], B, 24, "o", L(Lb, "al", "α"), null, 40);
-    g += angMark(B, [282, 140], A, 24, "i", L(Lb, "be", "β"), null, 40);
+    g += pAng(G, A, La, B, 24, "o", L(Lb, "al", "α"), null, 40);
+    g += pAng(G, B, Rb, A, 24, "i", L(Lb, "be", "β"), null, 40);
     /* α′ — β-мен сәйкес бұрыш; 3-қадамда c бойымен төмен жылжиды */
-    g += angMark(A, [282, 60], G.T1, 24, "i", "α′", {"data-v": "2"}, 40);
-    g += angMark(A, [282, 60], G.T1, 24, "i", "", move([B[0] - A[0], B[1] - A[1]], 3));
+    g += angMark(A, Ra, G.T1, 24, "i", "α′", {"data-v": "2"}, 40);
+    g += angMark(A, Ra, G.T1, 24, "i", "", move([B[0] - A[0], B[1] - A[1]], 3));
     /* 4-қадам: α A-ны айнала 180°-қа бұрылып, α′-ке түседі */
-    g += angMark(A, [18, 60], B, 24, "o", "", half(A, 4));
-    g += angMark(B, [18, 140], A, 20, "t", L(Lb, "ga", "γ"), {"data-v": L(Lb, "g1", 0) ? "1" : "5"}, 36);
+    g += angMark(A, La, B, 24, "o", "", half(A, 4));
+    g += pAng(G, B, Lb_, A, 20, "t", L(Lb, "ga", "γ"), {"data-v": L(Lb, "g1", 0) ? "1" : "5"}, 36);
     return g + dotAt(A) + dotAt(B);
   },
   tsum(Lb){
-    const [A, B, C] = fitTri(L(Lb, "A", 62), L(Lb, "B", 50)), MA = mid2(A, C), MB = mid2(B, C), w = (B[0] - A[0]) * .42;
+    /* төбедегі бұрыш тым сүйір болса (< 46°), үшбұрыш масштабсыз сызылады: әйтпесе тым жіңішке болып, белгілер сыймайды */
+    const k = sharp(L(Lb, "A", 62), L(Lb, "B", 50));
+    const [A, B, C] = fitTri(L(Lb, "A", 62) * k, L(Lb, "B", 50) * k), MA = mid2(A, C), MB = mid2(B, C), w = (B[0] - A[0]) * .42;
+    const S = [[A, B], [B, C], [C, A]], la = L(Lb, "al", "α"), lb = L(Lb, "be", "β"), lg = L(Lb, "ga", "γ");
+    const rA = lrOf(A, B, C, la, S, 40), rB = lrOf(B, C, A, lb, S, 40), qA = Math.max(24, rA - 16), qB = Math.max(24, rB - 16);
     let g = poly([A, B, C], "sh");
-    g += angMark(A, B, C, 24, "o", L(Lb, "al", "α"), null, 40);
-    g += angMark(B, C, A, 24, "i", L(Lb, "be", "β"), null, 40);
-    if(L(Lb, "ga", "") === "90°") g += ra(C, unit2(C, A), unit2(C, B));
-    else g += angMark(C, A, B, 20, "t", L(Lb, "ga", "γ"), null, 35);
+    g += angMark(A, B, C, qA, "o", la, null, rA);
+    g += angMark(B, C, A, qB, "i", lb, null, rB);
+    if(lg === "90°") g += ra(C, unit2(C, A), unit2(C, B));
+    else { const rC = lrOf(C, A, B, lg, S, 35); g += angMark(C, A, B, Math.max(20, rC - 15), "t", lg, null, rC); }
     g += segD([C[0] - w, C[1]], [C[0] + w, C[1]], "ln", {"data-v": "2"});
     /* 3-қадам: α мен β қабырғалардың ортасын айнала 180°-қа бұрылып, C-ға түседі */
-    g += angMark(A, B, C, 24, "o", "", half(MA, 3)) + angMark(B, C, A, 24, "i", "", half(MB, 3));
-    g += labAt(flip(angPos(A, B, C, 40), MA), "α", {v: "3"}) + labAt(flip(angPos(B, C, A, 40), MB), "β", {v: "3"});
+    g += angMark(A, B, C, qA, "o", "", half(MA, 3)) + angMark(B, C, A, qB, "i", "", half(MB, 3));
+    g += labAt(flip(angPos(A, B, C, rA), MA), "α", {v: "3"}) + labAt(flip(angPos(B, C, A, rB), MB), "β", {v: "3"});
     g += pathD(`M${P([[C[0] + 48, C[1]]])} A48 48 0 0 1 ${P([[C[0] - 48, C[1]]])}`, "mk", {"data-v": "4"});
     g += lab(C[0], C[1] - 9, "180°", {v: "4"});
     return g;
   },
   ext(Lb){
-    const [A, B, C] = fitTri(L(Lb, "A", 50), L(Lb, "B", 62), [22, 32, 226, 166]), D = [B[0] + 66, B[1]], MB = mid2(B, C);
+    const k = sharp(L(Lb, "A", 50), L(Lb, "B", 62));
+    const [A, B, C] = fitTri(L(Lb, "A", 50) * k, L(Lb, "B", 62) * k, [22, 32, 226, 166]), D = [B[0] + 66, B[1]], MB = mid2(B, C);
+    const S = [[A, B], [B, C], [C, A], [B, D]], la = L(Lb, "al", "α"), lb = L(Lb, "be", "β"), lg = L(Lb, "ga", "γ"), ld = L(Lb, "de", "δ");
+    const rA = lrOf(A, B, C, la, S, 40), rC = lrOf(C, A, B, lb, S, 35), rB = lrOf(B, C, A, lg, S, 32), rD = lrOf(B, D, C, ld, S, 52);
+    const qA = Math.max(24, rA - 16), qC = Math.max(20, rC - 15);
     let g = poly([A, B, C], "sh") + seg(B, D, "ln");
-    g += angMark(A, B, C, 24, "o", L(Lb, "al", "α"), null, 40);
-    g += angMark(C, A, B, 20, "i", L(Lb, "be", "β"), null, 35);
-    g += angMark(B, C, A, 18, "t", L(Lb, "ga", "γ"), {"data-v": L(Lb, "g1", 0) ? "1-3" : "2-3"}, 32);
-    g += angMark(B, D, C, 32, "k", L(Lb, "de", "δ"), null, 52);
+    g += angMark(A, B, C, qA, "o", la, null, rA);
+    g += angMark(C, A, B, qC, "i", lb, null, rC);
+    g += angMark(B, C, A, Math.max(18, rB - 14), "t", lg, {"data-v": L(Lb, "g1", 0) ? "1-3" : "2-3"}, rB);
+    g += angMark(B, D, C, Math.max(32, rD - 20), "k", ld, null, rD);
     /* 4-қадам: α AB бойымен B-ға жылжиды, β BC-ның ортасын айнала бұрылады — екеуі δ-ны толтырады */
-    g += angMark(A, B, C, 24, "o", "", move([B[0] - A[0], 0], 4));
-    g += angMark(C, A, B, 20, "i", "", half(MB, 4));
+    g += angMark(A, B, C, qA, "o", "", move([B[0] - A[0], 0], 4));
+    g += angMark(C, A, B, qC, "i", "", half(MB, 4));
+    /* көшірмелердің белгілері δ доғасының (r = 32) сыртында */
     const pa = angPos(A, B, C, 40);
-    g += labAt([pa[0] + B[0] - A[0], pa[1]], "α", {v: "4", sm: true}) + labAt(flip(angPos(C, A, B, 35), MB), "β", {v: "4", sm: true});
+    g += labAt([pa[0] + B[0] - A[0], pa[1]], "α", {v: "4", sm: true}) + labAt(flip(angPos(C, A, B, 42), MB), "β", {v: "4", sm: true});
     return g;
   },
   nsum(Lb){
@@ -116,7 +140,7 @@ Object.assign(FIG, {
     for(let k = 1; k <= n - 2; k++){
       const T = [V[0], V[k], V[k + 1]];
       g += poly(T, C3[(k - 1) % 3], {"data-v": "2"});
-      g += labAt([(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3], "180°", {v: "3", sm: true});
+      g += labAt(inC(T), "180°", {v: "3", sm: true});
     }
     for(let k = 2; k <= n - 2; k++) g += segD(V[0], V[k], "ln", {"data-v": "2"});
     for(const p of V) g += dotAt(p, null, 2.2);
@@ -129,11 +153,14 @@ Object.assign(FIG, {
     let g = poly(V, "sh");
     for(let k = 0; k < n; k++) g += angArc(V[k], V[(k + n - 1) % n], V[(k + 1) % n], 11, "mk");
     g += angLab(V[0], V[n - 1], V[1], 25, L(Lb, "al", "α"), {v: "1-2"});
+    /* сыртқы бұрыштар: қабырғаның созындысы (пунктир) мен келесі қабырға арасында */
+    const Es = V.map((q, k) => { const u = unit2(V[(k + n - 1) % n], q); return [q[0] + u[0] * 30, q[1] + u[1] * 30]; });
+    const S = V.map((q, k) => [q, V[(k + 1) % n]]).concat(V.map((q, k) => [q, Es[k]]));
     for(let k = 0; k < n; k++){
-      const p = V[(k + n - 1) % n], u = unit2(p, V[k]), E = [V[k][0] + u[0] * 30, V[k][1] + u[1] * 30];
+      const E = Es[k];
       g += seg(V[k], E, "dash", {"data-v": "3-3"});
       g += angMark(V[k], E, V[(k + 1) % n], 18, C3[k % 3], "", {"data-v": "3", "data-tf": `1:translate(0px,0px)|4:translate(${(C0[0] - V[k][0]).toFixed(1)}px,${(C0[1] - V[k][1]).toFixed(1)}px)`});
-      if(k === 0) g += angLab(V[k], E, V[1], 30, "β", {v: "3-3"});
+      if(k === 0) g += angLab(V[k], E, V[1], lrOf(V[k], E, V[1], "β", S, 30), "β", {v: "3-3"});
     }
     g += lab(C0[0], C0[1] - 26, "360°", {v: "4", sm: true});
     return g;
@@ -261,8 +288,8 @@ const ANG_F = [
       p: {t: 60},
       drag: [{at: p => pgeo(p.t).T1, set: (p, x, y) => { p.t = Math.round(upAng([150, 100], x, y, 22, 158)); }}],
       draw: p => { const G = pgeo(p.t);
-        return pbase(G) + angMark(G.A, [18, 60], G.B, 24, "o", p.t + "°", null, 42) + angMark(G.B, [282, 140], G.A, 24, "i", p.t + "°", null, 42)
-          + angMark(G.B, [18, 140], G.A, 20, "t", (180 - p.t) + "°", null, 40) + dotAt(G.A) + dotAt(G.B); },
+        return pbase(G) + pAng(G, G.A, [18, G.ya], G.B, 24, "o", p.t + "°", null, 42) + pAng(G, G.B, [282, G.yb], G.A, 24, "i", p.t + "°", null, 42)
+          + pAng(G, G.B, [18, G.yb], G.A, 20, "t", (180 - p.t) + "°", null, 40) + dotAt(G.A) + dotAt(G.B); },
       out: p => eq(al, be, p.t + "°") + ",&nbsp; " + eq(al + " + " + ga, `${p.t}° + ${180 - p.t}°`, "180°")
     }
   },

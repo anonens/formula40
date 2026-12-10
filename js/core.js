@@ -94,7 +94,8 @@ function angPos(V, A, B, r){ const [a0, d] = angSpan(V, A, B); return polar(V, r
 /* бұрыштың белгісі: боялған сектор + доға + белгі, бәрі бір топта (бірге қозғалады).
    c: o — қызғылт сары, i — индиго, t — негізгі түс, k — тек доға */
 function angMark(V, A, B, r, c, s, o, lr){
-  return `<g class="an ${c}"${attrs(o)}>${angWedge(V, A, B, r, "af")}${angArc(V, A, B, r, "aa")}${s ? angLab(V, A, B, lr || r + 13, s) : ""}</g>`;
+  /* lr — белгінің биссектриса бойындағы қашықтығы, не дайын нүкте [x, y] (angSpot) */
+  return `<g class="an ${c}"${attrs(o)}>${angWedge(V, A, B, r, "af")}${angArc(V, A, B, r, "aa")}${s ? (Array.isArray(lr) ? labAt(lr, s) : angLab(V, A, B, lr || r + 13, s)) : ""}</g>`;
 }
 /* A-дағы бұрышы a°, B-дағы бұрышы b° үшбұрыш: AB табаны көлденең, box = [x0, y0, x1, y1] ішіне сыяды */
 function fitTri(a, b, box = [34, 30, 266, 168]){
@@ -141,7 +142,7 @@ const dotAt = (p, o, r = 2.6) => `<circle cx="${+p[0].toFixed(2)}" cy="${+p[1].t
    Нүктенің айналасындағы сегіз орынның ішінен ешнәрсені қиып өтпейтінін таңдайды.
    ctx = {segs: [[P, Q], …] — белгі қиюға тиіс емес кесінділер, boxes: [[x0, y0, x1, y1], …] — бос емес орындар}.
    pref — алдымен қарайтын орындар, мысалы "ne e n". Қойылған белгінің орны ctx.boxes-қа қосылады. */
-const LBW = html => 6.2 * String(html).replace(/<[^>]+>/g, "").replace(/&\w+;/g, "x").length + 4;
+const LBW = html => { const t = String(html).replace(/<[^>]+>/g, "").replace(/&\w+;/g, "x"); return 6.2 * t.length + 2.6 * (t.match(/[MWmw]/g) || []).length + 4; };   /* M, W — кең әріптер */
 function segHitsBox(P, Q, b){
   let t0 = 0, t1 = 1; const dx = Q[0] - P[0], dy = Q[1] - P[1];
   for(const [pp, qq] of [[-dx, P[0] - b[0]], [dx, b[2] - P[0]], [-dy, P[1] - b[1]], [dy, b[3] - P[1]]]){
@@ -154,20 +155,60 @@ function segHitsBox(P, Q, b){
 const SPOTS = {e: ["start", 7, 5], w: ["end", -7, 5], n: ["middle", 0, -8], s: ["middle", 0, 18], ne: ["start", 5, -6], nw: ["end", -5, -6], se: ["start", 5, 16], sw: ["end", -5, 16]};
 const dotBox = (p, r = 4) => [p[0] - r, p[1] - r, p[0] + r, p[1] + r];
 /* labH белгісінің алатын орны (x, y — мәтіннің түбі, a — start | middle | end) */
-const lbBox = (x, y, html, a = "middle") => { const w = LBW(html), x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2; return [x0, y - 11, x0 + w, y + 3]; };
+const lbBox = (x, y, html, a = "middle") => { const w = LBW(html), x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2; return [x0, y - 11, x0 + w, y + (/baseline-shift="sub"/.test(html) ? 8 : 3)]; };   /* астыңғы индекс төменірек түседі */
 function placeLab(p, html, ctx, pref = "ne", o = {}){
-  const w = LBW(html), order = pref.split(" ").concat(Object.keys(SPOTS));
+  const w = LBW(html), order = pref.split(" ").concat(Object.keys(SPOTS)), dd = /baseline-shift="sub"/.test(html) ? 5 : 0;
   let best = null;
   order.forEach((k, i) => {
     if(!SPOTS[k]) return;
-    const [a, dx, dy] = SPOTS[k], x = p[0] + dx, y = p[1] + dy, x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2, b = [x0, y - 11, x0 + w, y + 3];
+    const [a, dx, dy] = SPOTS[k], x = p[0] + dx, y = p[1] + dy - (k[0] === "n" ? dd : 0), x0 = a === "start" ? x : a === "end" ? x - w : x - w / 2, b = [x0, y - 11, x0 + w, y + 3 + dd];
     let pen = i * .01 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
     for(const [P, Q] of ctx.segs) if(segHitsBox(P, Q, b)) pen += 3;
     for(const c of ctx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 20;
     if(!best || pen < best.pen) best = {pen, a, x, y, b};
   });
+  /* сегіз орынның бәрі бос емес — нүктенің айналасынан, сәл алысырақтан іздейміз */
+  if(best.pen >= 3) for(let r = 12; r <= 30; r += 3) for(let k = 0; k < 24; k++){
+    const t = k * 15 * D2R, x = p[0] + (r + w / 2 * Math.abs(Math.cos(t))) * Math.cos(t), y = p[1] - r * Math.sin(t) + 4, b = [x - w / 2, y - 11, x + w / 2, y + 3];
+    let pen = 1 + r * .03 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+    for(const [P, Q] of ctx.segs) if(segHitsBox(P, Q, b)) pen += 3;
+    for(const c of ctx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 20;
+    if(pen < best.pen) best = {pen, a: "middle", x, y, b};
+  }
   ctx.boxes.push(best.b); ctx.last = best;
   return labH(+best.x.toFixed(1), +best.y.toFixed(1), html, Object.assign({}, o, {a: best.a}));
+}
+/* бұрыштың белгісінің биссектриса бойындағы қашықтығы: segs кесінділерін қиып өтпейтін, r0-ге ең жақын r (rMin…rMax).
+   Сырғытпамен өзгеретін суреттерге: бұрыш тым сүйір не тым доғал болғанда белгі қабырғаға тимейді.
+   arc — бұрыштың доғасының радиусы: белгі доғаның сыртында тұрады */
+function angLabR(V, A, B, s, segs, r0, rMin = r0, rMax = 160, arc = 0, boxes = []){
+  const [a0, d] = angSpan(V, A, B), w = 8.6 * String(s).length + 9;
+  let best = null;
+  for(let r = rMin; r <= rMax; r++){
+    const p = polar(V, r, a0 + d / 2), b = [p[0] - w / 2, p[1] - 9, p[0] + w / 2, p[1] + 9];
+    if(b[0] < 2 || b[2] > 298 || b[1] < 2 || b[3] > 198 || segs.some(([P, Q]) => segHitsBox(P, Q, b))) continue;
+    if(arc && Math.hypot(Math.max(b[0] - V[0], 0, V[0] - b[2]), Math.max(b[1] - V[1], 0, V[1] - b[3])) < arc) continue;
+    if(boxes.some(c => b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3])) continue;
+    if(best === null || Math.abs(r - r0) < Math.abs(best - r0)) best = r;
+  }
+  return best ?? r0;
+}
+/* бұрыштың белгісінің орны (нүкте): алдымен биссектрисаның бойы, сосын бұрыштың ішінде бүйірірек,
+   ең соңында — бұрыштың сыртында, доғаның жанында (бұрыш тым сүйір болғанда). r — доғаның радиусы, lr — қалаған қашықтық */
+function angSpot(V, A, B, s, cx, r, lr, rMax = 90){
+  const [a0, d] = angSpan(V, A, B), w = 8.6 * String(s).length + 9, sg = d < 0 ? -1 : 1;
+  let best = null;
+  const at = (deg, rr, pen) => {
+    const p = polar(V, rr, deg), b = [p[0] - w / 2, p[1] - 9, p[0] + w / 2, p[1] + 9];
+    pen += Math.abs(rr - lr) * .03 + 10 * (Math.max(0, 2 - b[0]) + Math.max(0, b[2] - 298) + Math.max(0, 2 - b[1]) + Math.max(0, b[3] - 198));
+    if(Math.hypot(Math.max(b[0] - V[0], 0, V[0] - b[2]), Math.max(b[1] - V[1], 0, V[1] - b[3])) < r + 1) pen += 50;
+    for(const [P, Q] of cx.segs) if(segHitsBox(P, Q, b)) pen += 6;
+    for(const c of cx.boxes) if(b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) pen += 6;
+    if(!best || pen < best.pen) best = {pen, p};
+  };
+  for(const f of [.5, .4, .6, .3, .7, .2, .8]) for(let rr = r + 8; rr <= rMax; rr += 2) at(a0 + d * f, rr, Math.abs(f - .5) * 3);
+  for(const th of [12, 18, 26, 36]) for(let rr = r + 6; rr <= r + 34; rr += 2){ at(a0 - sg * th, rr, 3 + th * .05); at(a0 + d + sg * th, rr, 3 + th * .05); }
+  return best.p.map(t => +t.toFixed(1));
 }
 /* шеңберді белгі қиюға тиіс емес кесінділерге айналдыру */
 const ringSegs = (C, R, n = 28) => Array.from({length: n}, (_, k) => [polar(C, R, 360 * k / n), polar(C, R, 360 * (k + 1) / n)]);
@@ -217,18 +258,22 @@ function plane(pts, pad = 1, box = [24, 26, 266, 182], maxU = 26){
   const x0 = Math.floor(Math.min(...xs) - pad), x1 = Math.ceil(Math.max(...xs) + pad), y0 = Math.floor(Math.min(...ys) - pad), y1 = Math.ceil(Math.max(...ys) + pad);
   const W = box[2] - box[0], H = box[3] - box[1], u = Math.min(W / (x1 - x0), H / (y1 - y0), maxU);
   const O = [box[0] + (W - (x1 - x0) * u) / 2 - x0 * u, box[3] - (H - (y1 - y0) * u) / 2 + y0 * u];
-  /* ctx() — белгілерді қоюға: осьтер мен олардың белгілері (x, y, O) бос емес орын */
+  /* ctx() — белгілерді қоюға: осьтер мен олардың белгілері (x, y) бос емес орын */
   const ax = [[[O[0] + x0*u, O[1]], [O[0] + x1*u + 12, O[1]]], [[O[0], O[1] - y0*u], [O[0], O[1] - y1*u - 12]]];
-  const lb = [[O[0] - 14, O[1] + 5, O[0] - 4, O[1] + 19], [O[0] + x1*u + 8, O[1] + 7, O[0] + x1*u + 18, O[1] + 21], [O[0] - 16, O[1] - y1*u - 15, O[0] - 6, O[1] - y1*u - 1]];
-  /* тор тым жиі болса (бірлігі 9 px-тен кіші), тор сызықтарын салмаймыз — тек осьтер */
-  return {O, u, G: XY(O, u), grid: axes(O, u, x0, x1, y0, y1, {grid: u >= 9}), x0, x1, y0, y1, ctx: () => ({segs: ax.map(q => q.slice()), boxes: lb.map(b => b.slice())})};
+  const lb = [[O[0] + x1*u + 8, O[1] + 7, O[0] + x1*u + 18, O[1] + 21], [O[0] - 16, O[1] - y1*u - 15, O[0] - 6, O[1] - y1*u - 1]];
+  /* тор тым жиі болса (бірлігі 9 px-тен кіші), тор сызықтарын салмаймыз — тек осьтер.
+     grid — «O» белгісі әрдайым сол жақ төменде; axes — «O»-сыз: оны соңынан oLab(cx) бос орынға қояды */
+  const ax0 = axes(O, u, x0, x1, y0, y1, {grid: u >= 9, O: false});
+  return {O, u, G: XY(O, u), grid: ax0 + lab(O[0] - 9, O[1] + 16, "O", {sm: true}), axes: ax0, x0, x1, y0, y1,
+    ctx: () => ({segs: ax.map(q => q.slice()), boxes: lb.map(b => b.slice()).concat([dotBox(O, 3)])}),
+    oLab: (cx, pref = "sw w s se nw ne n e") => placeLab(O, "O", cx, pref)};
 }
 /* кеңістіктің қиғаш проекциясы: x осі — бізге қарай (төмен-солға, қысқартылған), y — оңға, z — жоғары */
 const OBQ = (O, u) => (x, y, z) => [O[0] + (y - x * .36) * u, O[1] - (z - x * .36) * u];
-function axes3(O, u, X = 4, Y = 5, Z = 4, oLab = true){
+function axes3(O, u, X = 4, Y = 5, Z = 4, oLab = true, xyz = true){
   const Q = OBQ(O, u), o = Q(0, 0, 0);
   return arrow(o, Q(X, 0, 0), "axis", null, 7) + arrow(o, Q(0, Y, 0), "axis", null, 7) + arrow(o, Q(0, 0, Z), "axis", null, 7)
-    + labAt(Q(X + .55, 0, 0), "x", {sm: true}) + labAt(Q(0, Y + .5, 0), "y", {sm: true}) + labAt(Q(0, 0, Z + .45), "z", {sm: true}) + (oLab ? lab(o[0] - 9, o[1] - 5, "O", {sm: true}) : "");
+    + (xyz ? labAt(Q(X + .55, 0, 0), "x", {sm: true}) + labAt(Q(0, Y + .5, 0), "y", {sm: true}) + labAt(Q(0, 0, Z + .45), "z", {sm: true}) : "") + (oLab ? lab(o[0] - 9, o[1] - 5, "O", {sm: true}) : "");
 }
 /* [0,a]×[0,b]×[0,c] қорабының қырлары (Q — проекция); көрінбейтін үш қыры — үзік сызық */
 function box3(Q, a, b, c, cls = "ln", o){
