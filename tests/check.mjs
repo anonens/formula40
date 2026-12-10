@@ -24,7 +24,11 @@ const text = h => String(h).replace(/<sub>.*?<\/sub>/g, "").replace(/<sup>.*?<\/
 const nums = h => (text(h).match(/\d+(?:\.\d+)?/g) || []).map(Number);
 /* таңбасымен: «−3» → −3 (тек U+2212 минус) */
 const snums = h => (text(h).replace(/−\s?(?=\d)/g, "-").match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-const UNITS = ["", "π", "√3", "√2", "°"];
+/* «(2π − 3√3)» т.с. — сегменттің ауданы: k·(Aπ − B√n), экранда жақшасы ашылады */
+const UNITS = ["", "π", "√3", "√2", "°", "(π − 2)", "(2π − 3√3)", "(4π − 3√3)"];
+/* «(Aπ − B√n)» бірлігінің сандық мәні */
+const UVAL = u => { const m = /^\((\d*)π − (\d*)(?:√(\d+))?\)$/.exec(u); return (+m[1] || 1) * Math.PI - (+m[2] || 1) * (m[3] ? Math.sqrt(+m[3]) : 1); };
+const RAD = x => x * Math.PI / 180;
 
 /* жауапты формуламен бөлек есептеу: [k, бірлік] */
 const D2R = Math.PI / 180;
@@ -163,6 +167,21 @@ const CHECKS = {
   equi: (n) => [n[0] * n[0] / 4, "√3"],
   sine: (n) => [n[0] * n[1] * SIN[n[2]][0], SIN[n[2]][1]],
   inr: (n) => [n[0] / 2 * n[1], ""],
+  pars: (n, d) => { const rh = /ромб/.test(d), a = n[0], b = rh ? n[0] : n[1], al = rh ? n[1] : n[2]; return KU(a * b * Math.sin(RAD(al))); },
+  quadd: (n) => KU(n[0] * n[1] * Math.sin(RAD(n[2])) / 2),
+  /* abc/(4X): X = S болса — R, X = R болса — S; тең қабырғалы a = k√3 ⇒ R = a/√3 = k */
+  sabc: (n, d) => /тең қабырғалы/.test(d) ? [n[0] * Math.sqrt(n[1]) / Math.sqrt(3), ""] : [n[0] * n[1] * n[2] / (4 * n[3]), ""],
+  segm: (n, d, q) => {
+    if (/радиусын/.test(q)) { const A = +(/(\d*)π/.exec(d)[1] || 1); return [Math.sqrt(360 * A / n[0]), ""]; }
+    const [R, al] = n, Sv = R * R * (Math.PI * al / 360 - Math.sin(RAD(al)) / 2);
+    const u = {60: "(2π − 3√3)", 90: "(π − 2)", 120: "(4π − 3√3)"}[al];
+    return [Sv / UVAL(u), u];
+  },
+  hexa: (n, d, q) => {
+    if (/қабырғасын/.test(q)) return [Math.sqrt(2 * n[0] / 3), ""];
+    const a = /диагонал/.test(d) ? n[0] / 2 : n[0];
+    return [3 * a * a / 2, "√3"];
+  },
   // БЕТ АУДАНЫ (n-бұрыш: үшбұрышты / төртбұрышты / алтыбұрышты)
   lprism: (n, d, q) => {
     const tot = /Толық/.test(q);

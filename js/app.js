@@ -146,7 +146,7 @@ function renderTree(){
       h += `<button class="fcard" type="button" data-id="${f.id}" aria-label="${esc(f.name)} — ашу">
         <span class="figslot"></span>${badgeHTML(f.id)}
         <span class="nm">${f.name}${f.sub ? ` <span style="color:var(--muted);font-weight:500">· ${f.sub}</span>` : ""}</span>
-        <span class="ff">${m(f.f)}</span>
+        <span class="ff">${m(f.cf || f.f)}</span>
         ${f.parent ? `<span class="from">← ${ABL[f.parent]}</span>` : ""}
       </button>`;
     }
@@ -170,9 +170,17 @@ function fitTree(){
   const n = Math.max(...rows.map(r => r.children.length)), w = Math.min(236, Math.floor((t.clientWidth - (n - 1) * 16) / n));
   t.style.setProperty("--cw", w + "px");
   t.classList.toggle("compact", w < 186);
+  /* ұзын формула картаға сыймаса, әрпін кішірейтеміз (ең кемі 70%) — карта шетінен шықпасын */
+  for(const ff of $$(".fcard .ff", t)){
+    ff.style.fontSize = "";
+    const fm = ff.firstElementChild;
+    if(!fm) continue;
+    const k = ff.clientWidth / fm.getBoundingClientRect().width;
+    if(k < 1) ff.style.fontSize = (Math.max(.7, k * .97) * parseFloat(getComputedStyle(ff).fontSize)).toFixed(1) + "px";
+  }
 }
 function drawLinks(){
-  const t = $("#tree"), svg = $(".links", t);
+  const t = $("#tree"), svg = t && $(".links", t);
   if(!svg || getComputedStyle(svg).display === "none") return;
   const base = t.getBoundingClientRect();
   let d = "";
@@ -191,7 +199,7 @@ function drawLinks(){
 $("#tree").addEventListener("click", e => { const b = e.target.closest(".fcard"); if(b) openSheet(b.dataset.id); });
 let rzT = 0;
 addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(() => { if(VIEW === "tree"){ fitTree(); drawLinks(); } }, 80); });
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(VIEW === "tree") drawLinks(); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(VIEW === "tree"){ fitTree(); drawLinks(); } });
 
 /* =====================================================================
    ФОРМУЛА ПАРАҒЫ (шығарылуы, мысал, байланыс)

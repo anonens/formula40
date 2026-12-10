@@ -214,7 +214,7 @@ main{max-width:1120px;margin:0 auto;padding:6px 20px 60px}
 .badge.done{background:var(--accent-deep);color:var(--accent-on)}
 @media (max-width:700px){
   .tree .links{display:none}
-  .lvlrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .lvlrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .fcard{width:auto;padding:10px 11px 12px}
   .fcard .nm{font-size:15px}
   .fcard .ff{font-size:15px;min-height:26px}

@@ -1,8 +1,19 @@
 "use strict";
 /* =====================================================================
-   ТАҚЫРЫП: АУДАН (планиметрия) — 11 формула, түбірі тіктөртбұрыш
+   ТАҚЫРЫП: АУДАН (планиметрия) — 16 формула, түбірі тіктөртбұрыш
+   Тізбектер: параллелограмм → ab·sin α; үшбұрыш → ½ab·sin γ → диагональдар арқылы, abc/4R;
+   теңқабырғалы → дұрыс алтыбұрыш; сектор → сегмент
    ===================================================================== */
 {
+const a_ = v("a"), b_ = v("b"), c_ = v("c"), h_ = v("h"), d_ = v("d"), R_ = v("R"), al_ = v("α"), ph_ = v("φ"), ga_ = v("γ");
+const x_ = v("x"), y_ = v("y"), z_ = v("z"), t_ = v("t"), d1_ = sb("d", 1), d2_ = sb("d", 2);
+const SIN = x => fn("sin") + x;
+/* sin 30°, 45°, 60°, 90° → [мәтін, бірлік]; S = k·бірлік (sin = ½·бірлік, 90° — 1) */
+const SINT = {30: [HALF, ""], 45: [fr(sq("2"), "2"), "√2"], 60: [fr(sq("3"), "2"), "√3"], 90: ["1", ""]};
+/* сегменттің ауданы: R²·(бірлік) / den. Бірлік «(Aπ − B√n)» — fmtAns оны ашып жазады (6π − 9√3). Үшінші — қате нұсқаның бірлігі */
+const SEG = {60: ["(2π − 3√3)", 12, "(2π − 3)"], 90: ["(π − 2)", 4, "(π + 2)"], 120: ["(4π − 3√3)", 12, "(4π − 3)"]};
+/* бүтін қабырғалы, бүтін ауданды, R-і бүтін үшбұрыштар: [a, b, c, S, R] */
+const SABC = [[6, 8, 10, 24, 5], [12, 16, 20, 96, 10], [10, 24, 26, 120, 13], [18, 24, 30, 216, 15], [16, 30, 34, 240, 17], [14, 30, 40, 168, 25], [30, 30, 48, 432, 25], [40, 40, 48, 768, 25]];
 /* ---------- суреттер ---------- */
 Object.assign(FIG, {
   rect(Lb){
@@ -18,7 +29,7 @@ Object.assign(FIG, {
     g += seg([90, 40], [210, 160], "ln", {"data-v": "3"}) + seg([210, 40], [90, 160], "ln", {"data-v": "3"});
     g += ra([150, 100], [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2], {"data-v": "3"}, 8);
     g += lab(150, 181, L(Lb, "a", "a"), {v: "1-2"}) + lab(74, 106, L(Lb, "a2", L(Lb, "a", "a")), {v: "1-2"});
-    g += lab(127, 70, L(Lb, "d", "d"), {v: "3"});
+    g += lab(141, 72, L(Lb, "d", "d"), {v: "3"});
     return g;
   },
   rhombus(Lb){
@@ -29,7 +40,7 @@ Object.assign(FIG, {
     g += poly(V, "sh");
     g += seg([50, 100], [250, 100], "ln") + seg([150, 30], [150, 170], "ln");
     g += ra([150, 100], [1, 0], [0, -1]);
-    g += lab(205, 93, L(Lb, "d1", "d_1")) + lab(160, 62, L(Lb, "d2", "d_2"), {a: "start"});
+    g += lab(205, 93, L(Lb, "d1", "d_1")) + lab(158, 77, L(Lb, "d2", "d_2"), {a: "start"});
     return g;
   },
   par(Lb){
@@ -76,7 +87,7 @@ Object.assign(FIG, {
     g += path(`M${P([q1])} A${r2} ${r2} 0 0 1 ${P([q2])}`, "mk", {"data-v": "2"});
     g += seg([cx, cy], [cx - R, cy], "ln") + `<circle cx="${cx}" cy="${cy}" r="2.6" class="dot"/>`;
     g += lab(cx - R / 2, cy - 8, L(Lb, "R", "R"));
-    g += lab(cx + 30 * Math.sin(a / 2) + 2, cy - 30 * Math.cos(a / 2) + 6, L(Lb, "al", "α"), {v: "2", sm: true});
+    g += lab(cx + 37 * Math.sin(a / 2) + 2, cy - 37 * Math.cos(a / 2) + 6, L(Lb, "al", "α"), {v: "2", sm: true});
     g += lab(cx, cy + 46, L(Lb, "full", "360°"), {v: "1-1"});
     return g;
   },
@@ -129,8 +140,83 @@ Object.assign(FIG, {
     g += seg(I, fa, "dash", {"data-v": "3"}) + seg(I, fb, "dash", {"data-v": "3"}) + seg(I, fc, "dash", {"data-v": "3"});
     g += ra(fa, unit(fa, C), unit(fa, I), {"data-v": "3"}, 8) + ra(fb, unit(fb, A), unit(fb, I), {"data-v": "3"}, 8) + ra(fc, unit(fc, B), unit(fc, I), {"data-v": "3"}, 8);
     g += lab(I[0] + 8, (I[1] + fc[1]) / 2 + 5, L(Lb, "r", "r"), {a: "start"});
-    g += lab((I[0] + fa[0]) / 2 + 2, (I[1] + fa[1]) / 2 - 4, "r", {v: "3", sm: true}) + lab((I[0] + fb[0]) / 2 - 4, (I[1] + fb[1]) / 2 - 4, "r", {v: "3", sm: true, a: "end"});
+    /* қалған екі r: радиустың ортасынан сәл бұрып (сызыққа тимейтіндей), үлкен бұрыштың ішіне */
+    const rot = (u, deg) => { const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R); return [u[0] * c - u[1] * s, u[0] * s + u[1] * c]; };
+    const ua = rot(unit(I, fa), 25), ub = rot(unit(I, fb), -25);
+    g += labAt([I[0] + 30 * ua[0], I[1] + 30 * ua[1]], "r", {v: "3", sm: true}) + labAt([I[0] + 30 * ub[0], I[1] + 30 * ub[1]], "r", {v: "3", sm: true});
     g += lab(208, 96, L(Lb, "a", "a"), {a: "start"}) + lab(64, 96, L(Lb, "b", "b"), {a: "end"}) + lab(151, 190, L(Lb, "c", "c"));
+    return g;
+  },
+  pars(Lb){
+    /* 1–4: параллелограмм (a, b, α), биіктігі h = b·sin α; 5: ромб (b = a). Доғал бұрыш берілсе (obt), белгі B төбесінде */
+    const A = [50, 166], B = [210, 166], D = [106, 166 - 56 * Math.sqrt(3)], C = [266, D[1]], H = [D[0], A[1]], G = cent([A, B, C, D]);
+    const sA = L(Lb, "al", "α"), obt = L(Lb, "obt", false);
+    let g = poly([A, B, C, D], "sh") + poly([A, H, D], "sh2", {"data-v": "3"});
+    g += seg(D, H, "dash", {"data-v": "2"}) + ra(H, [1, 0], [0, -1], {"data-v": "2"}, 8);
+    g += obt ? angMark(B, C, A, 18, "o", sA) : angMark(A, B, D, 22, "o", sA, null, String(sA).length > 1 ? 42 : 35);
+    g += edgeLab(A, B, G, L(Lb, "a", "a")) + edgeLab(A, D, G, L(Lb, "b", "b"));
+    g += lab(113, 124, L(Lb, "h", "h"), {a: "start", v: "2"});
+    const A2 = [62, 166], B2 = [182, 166], D2 = [122, 166 - 60 * Math.sqrt(3)], C2 = [242, D2[1]], G2 = cent([A2, B2, C2, D2]);
+    let r = poly([A2, B2, C2, D2], "sh") + (obt ? angMark(B2, C2, A2, 18, "o", sA) : angMark(A2, B2, D2, 22, "o", sA, null, 42));
+    r += edgeLab(A2, B2, G2, L(Lb, "a", "a")) + edgeLab(A2, D2, G2, L(Lb, "a", "a"));
+    return `<g data-v="1-4">${g}</g><g data-v="5">${r}</g>`;
+  },
+  quadd(Lb){
+    /* дөңес төртбұрыш: диагональдары O-да φ бұрышпен қиылысады. 2–4: төрт үшбұрыш —
+       O-дағы бұрышы φ болатындары қызғылт сары, 180° − φ болатындары индиго */
+    const O = [146, 104], e1 = [Math.cos(-10 * D2R), Math.sin(-10 * D2R)], e2 = [Math.cos(-72 * D2R), Math.sin(-72 * D2R)];
+    const at = (e, t) => [O[0] + e[0] * t, O[1] + e[1] * t];
+    const A = at(e1, -100), C = at(e1, 96), D = at(e2, 68), B = at(e2, -66);
+    const sP = L(Lb, "ph", "φ"), obt = L(Lb, "obt", false);
+    let g = poly([A, B, C, D], "sh", {"data-cl": "1:sh|5:sh2"});
+    g += poly([O, C, D], "sh2", {"data-v": "2-4"}) + poly([O, A, B], "sh2", {"data-v": "2-4", "data-cl": "2:sh2|3:shl|4:sh2"});
+    g += poly([O, B, C], "sh3", {"data-v": "2-4", "data-cl": "2:sh3|3:shl|4:sh3"}) + poly([O, D, A], "sh3", {"data-v": "2-4", "data-cl": "2:sh3|3:shl|4:sh3"});
+    g += seg(A, C, "ln") + seg(B, D, "ln") + dotAt(O);
+    g += angMark(O, D, A, 15, "i", "", {"data-v": "4-4"});
+    g += obt ? angMark(O, D, A, 12, "o", "") + angLab(O, D, A, 28, sP, {sm: true}) : angMark(O, C, D, 15, "o", sP, null, String(sP).length > 1 ? 33 : 28);
+    /* d₁ — OC-ның C жағында (астында), d₂ — OB-ның B жағында (сол жағында): екеуі бір-бірінен алыс, қайсысы қай диагональ екені анық */
+    const [P1, Q1, P2, Q2] = [at(e1, 20), at(e1, 50), at(e2, -30), at(e2, -60)];
+    for(const st of ["1-1", "5"]) g += edgeLab(P1, Q1, D, L(Lb, "d1", "d_1"), {v: st}, 14) + edgeLab(P2, Q2, C, L(Lb, "d2", "d_2"), {v: st}, 14);
+    g += edgeLab(A, O, B, "x", {v: "2-4"}, 10) + edgeLab(O, C, B, "y", {v: "2-4"}, 10) + edgeLab(B, O, C, "z", {v: "2-4"}, 10) + edgeLab(O, D, C, "t", {v: "2-4"}, 10);
+    return g;
+  },
+  sabc(Lb){
+    /* үшбұрыш және оған сырттай сызылған шеңбер. 3–4: BB′ диаметрі; B′-тегі бұрыш та γ, A-дағы бұрыш тік */
+    const O = [150, 100], Rr = 78, A = polar(O, Rr, 160), B = polar(O, Rr, 25), C = polar(O, Rr, -80), B1 = polar(O, Rr, 205), G = cent([A, B, C]);
+    let g = `<circle cx="${O[0]}" cy="${O[1]}" r="${Rr}" class="ring0"/>` + poly([A, B, C], "sh", {"data-cl": "1:sh|5:sh2"});
+    g += poly([A, B, B1], "sh3", {"data-v": "4-4"}) + seg(B1, O, "ln i", {"data-v": "3-4"}) + ra(A, unit2(A, B), unit2(A, B1), {"data-v": "4-4"}, 8);
+    g += angMark(B1, A, B, 15, "o", L(Lb, "g", "γ"), {"data-v": "3-4"}) + dotAt(B1, {"data-v": "3-4"});
+    g += angMark(C, A, B, 17, "o", L(Lb, "g", "γ"), {"data-v": "2"});
+    g += seg(A, B, "ln o", {"data-v": "4-4"}) + seg(O, B, "ln") + dotAt(O);
+    g += edgeLab(O, B, A, L(Lb, "R", "R"), null, 12) + labH(120, 101, UP("2") + "R", {v: "3-4"});
+    const off = s => String(s).length > 2 ? 20 : 13;
+    g += edgeLab(B, C, G, L(Lb, "a", "a"), null, off(L(Lb, "a", "a"))) + edgeLab(C, A, G, L(Lb, "b", "b"), null, off(L(Lb, "b", "b"))) + edgeLab(A, B, G, L(Lb, "c", "c"), null, off(L(Lb, "c", "c")));
+    return g;
+  },
+  segm(Lb){
+    /* сегмент = сектор − үшбұрыш. deg — центрлік бұрыш (сұрақтарда нақты бұрыш сызылады) */
+    const O = [150, 110], Rr = 84, al = L(Lb, "deg", 100), A = polar(O, Rr, -90 - al / 2), B = polar(O, Rr, -90 + al / 2);
+    const arc = `A${Rr} ${Rr} 0 ${al > 180 ? 1 : 0} 1 ${P([B])}`, segP = `M${P([A])} ${arc} Z`;
+    let g = `<circle cx="${O[0]}" cy="${O[1]}" r="${Rr}" class="sh" data-cl="1:sh|2:shl"/>`;
+    g += path(segP, "sh2", {"data-v": "1-1"}) + path(`M${P([O])} L${P([A])} ${arc} Z`, "sh2", {"data-v": "2-3"});
+    g += poly([O, A, B], "sh3", {"data-v": "3-3"}) + path(segP, "sh2", {"data-v": "4"});
+    g += seg(O, A, "ln") + seg(O, B, "ln") + seg(A, B, "ln") + dotAt(O);
+    g += angMark(O, A, B, 16, "k", L(Lb, "al", "α"));
+    g += edgeLab(O, B, A, L(Lb, "R", "R"), null, 14);
+    return g;
+  },
+  hexa(Lb){
+    /* дұрыс алтыбұрыш = 6 тең қабырғалы үшбұрыш. R — сырттай сызылған шеңбер, d — үлкен диагональ */
+    const O = [150, 100], Rr = 80, V = ngon(O, Rr, 6, 0);
+    let g = poly(V, "sh");
+    for(let i = 0; i < 6; i++) g += poly([O, V[i], V[(i + 1) % 6]], i % 2 ? "sh3" : "sh2", {"data-v": "4"});
+    g += poly([O, V[1], V[2]], "sh2", {"data-v": "3-3"});
+    for(const p of V) g += seg(O, p, "ln", {"data-v": "2"});
+    g += angMark(O, V[2], V[1], 14, "o", "60°", {"data-v": "2-3"}, 36) + dotAt(O, {"data-v": "2"});
+    g += lab(150, 189, L(Lb, "a", "a"));
+    g += edgeLab(O, V[1], V[2], "a", {v: "3-3"}) + edgeLab(O, V[2], V[1], "a", {v: "3-3"});
+    if(L(Lb, "R", "") !== "") g += `<circle cx="${O[0]}" cy="${O[1]}" r="${Rr}" class="dash"/>` + seg(O, V[0], "ln") + dotAt(O) + lab(190, 93, Lb.R);
+    if(L(Lb, "d", "") !== "") g += seg(V[3], V[0], "ln o") + lab(150, 93, Lb.d);
     return g;
   }
 });
@@ -245,6 +331,30 @@ const AREA_F = [
     }
   },
   {
+    id: "pars", lvl: 2, parent: "par", name: "Екі қабырға және бұрыш", sub: "параллелограмм", kind: "pars", cardStep: 1,
+    f: eq(S, a_ + DOT + b_ + DOT + SIN(al_)), f2: "ромб: " + eq(S, sup(a_, 2) + DOT + SIN(al_)),
+    why: "Биіктік " + eq(h_, b_ + DOT + SIN(al_)) + " (тікбұрышты үшбұрыштан), сосын " + eq(S, a_ + DOT + h_) + ".",
+    steps: [
+      {t: "Параллелограммның іргелес қабырғалары — " + a_ + " және " + b_ + ", олардың арасындағы бұрыш — " + al_ + ".", m: ""},
+      {t: "Биіктік түсіреміз. Параллелограммның ауданы — табаны мен биіктігінің көбейтіндісі.", m: eq(S, a_ + DOT + h_), th: "par"},
+      {t: "Боялған тікбұрышты үшбұрышта " + b_ + " — гипотенуза, ал " + h_ + " — " + al_ + " бұрышына қарсы жатқан катет.", m: eq(h_, b_ + DOT + SIN(al_)), th: "trig"},
+      {t: "Биіктіктің орнына " + b_ + DOT + SIN(al_) + " қоямыз.", m: eq(S, a_ + DOT + b_ + DOT + SIN(al_)), th: "sub"},
+      {t: "Ромбтың барлық қабырғасы тең: " + eq(b_, a_) + ". Сондықтан ромбтың ауданы:", m: eq(S, sup(a_, 2) + DOT + SIN(al_)), th: "sub"}
+    ],
+    ex: {q: a_ + " = 10, " + b_ + " = 6, " + al_ + " = 30°. Ауданы қанша?", a: eq(S, "10·6·" + SIN("30°"), "10·6·" + HALF, "30")},
+    wrongs: [HALF + DOT + a_ + DOT + b_ + DOT + SIN(al_), a_ + DOT + b_ + DOT + fn("cos") + al_, a_ + DOT + b_],
+    gen(){
+      const al = pick([30, 45, 60, 120, 135, 150]), [sn, u] = SINT[al > 90 ? 180 - al : al], wu = u === "√3" ? "" : "√3";
+      const rh = Math.random() < .3, a = rh ? 2 * rnd(2, 6) : rnd(3, 12);
+      let b = rh ? a : 2 * rnd(1, 5); if(!rh && b === a) b += 2;
+      const k = a * b / 2, sA = al + "°", ab = rh ? sup(a, 2) : a + "·" + b;
+      const wrong = [ans(a * b), ans(k, wu), ans(a * b, u)]; if(k % 2 === 0) wrong.push(ans(k / 2, u));
+      const work = eq(S, ab + "·" + SIN(sA), ab + "·" + sn, fmtAns(ans(k, u)));
+      if(rh) return {labels: {a, al: sA, obt: al > 90}, step: 5, data: `ромбтың қабырғасы ${a_} = ${a}, бұрышы ${al_} = ${sA}`, ans: ans(k, u), wrong, work};
+      return {labels: {a, b, al: sA, obt: al > 90}, step: 1, data: `${a_} = ${a}, ${b_} = ${b}, ${al_} = ${sA}`, ans: ans(k, u), wrong, work};
+    }
+  },
+  {
     id: "sector", lvl: 2, parent: "circle", name: "Дөңгелек сектор", kind: "sector", cardStep: 2,
     f: eq(S, PI + sup(v("R"), 2) + DOT + fr(v("α"), "360°")),
     why: "Сектор — дөңгелектің " + fr(v("α"), "360°") + " бөлігі.",
@@ -336,6 +446,103 @@ const AREA_F = [
       const r = rnd(2, 6), Pm = 2 * rnd(6, 15), k = Pm / 2 * r;
       return {labels: {a: "", b: "", c: "", r}, step: 1, data: `периметрі ${v("P")} = ${Pm}, ${v("r")} = ${r}`, ans: ans(k), wrong: [ans(Pm * r), ans(Pm / 2 + r), ans(k * r)], work: eq(v("p"), fr(Pm, "2"), Pm/2) + "; " + eq(S, `${Pm/2}·${r}`, k)};
     }
+  },
+  {
+    id: "segm", lvl: 3, parent: "sector", name: "Дөңгелек сегменті", kind: "segm", cardStep: 1,
+    f: eq(S, PI + sup(R_, 2) + DOT + fr(al_, "360°") + " − " + HALF + sup(R_, 2) + DOT + SIN(al_)),
+    why: "Сегмент = сектор − үшбұрыш. Үшбұрыштың екі қабырғасы — радиустар, арасындағы бұрыш — " + al_ + ".",
+    steps: [
+      {t: "Сегмент — хорда мен доға шектеген бөлік. Шеңбердің радиусы — " + R_ + ", доғаның центрлік бұрышы — " + al_ + ".", m: ""},
+      {t: "Алдымен бүкіл секторды аламыз. Оның ауданы:", m: eq(sb("S", "сек"), PI + sup(R_, 2) + DOT + fr(al_, "360°")), th: "sect"},
+      {t: "Сектордың ішінде үшбұрыш бар: екі қабырғасы — " + R_ + ", арасындағы бұрыш — " + al_ + ".", m: eq(sb("S", "△"), HALF + sup(R_, 2) + DOT + SIN(al_)), th: "sarea"},
+      {t: "Сектордан үшбұрышты алып тастасақ, сегмент қалады.", m: eq(S, PI + sup(R_, 2) + DOT + fr(al_, "360°") + " − " + HALF + sup(R_, 2) + DOT + SIN(al_)), th: "add"},
+      {t: "Мысалы, " + al_ + " = 90° болса: сектор — дөңгелектің төрттен бірі, үшбұрыш — тікбұрышты.", m: eq(S, fr(PI + sup(R_, 2), "4") + " − " + fr(sup(R_, 2), "2"), fr(sup(R_, 2) + "(" + PI + " − 2)", "4")), th: "sub"}
+    ],
+    ex: {q: R_ + " = 6, " + al_ + " = 60°. Сегменттің ауданы қанша?", a: eq(S, PI + "·36·" + fr("60", "360") + " − " + HALF + "·36·" + fr(sq("3"), "2"), "6π − 9" + sq("3"))},
+    wrongs: [PI + sup(R_, 2) + DOT + fr(al_, "360°") + " + " + HALF + sup(R_, 2) + DOT + SIN(al_), PI + sup(R_, 2) + DOT + fr(al_, "360°"), HALF + sup(R_, 2) + DOT + SIN(al_)],
+    gen(){
+      const al = pick([60, 90, 90, 120]), [u, den, wu] = SEG[al], R = den === 4 ? 2 * rnd(2, 5) : pick([6, 12]), k = R * R / den;
+      const sA = al + "°", sct = ans(R * R * al / 360, "π"), tri = al === 90 ? ans(R * R / 2) : ans(R * R / 4, "√3");
+      const work = eq(S, PI + "·" + sup(R, 2) + "·" + fr(al, "360") + " − " + HALF + "·" + sup(R, 2) + "·" + SIN(sA), fmtAns(sct) + " − " + fmtAns(tri), fmtAns(ans(k, u)));
+      if(Math.random() < .25) return {labels: {R: "?", al: sA, deg: al}, step: 1, data: `${al_} = ${sA}, сегменттің ауданы ${fmtAns(ans(k, u))}`, q: "Шеңбердің радиусын табыңыз.",
+        ans: ans(R), wrong: [ans(2 * R), ans(R * R), ans(R / 2)], work};
+      return {labels: {R, al: sA, deg: al}, step: 1, data: `${R_} = ${R}, ${al_} = ${sA}`, q: "Сегменттің ауданын табыңыз.", ans: ans(k, u), wrong: [ans(k, wu), sct, tri], work};
+    }
+  },
+  {
+    id: "hexa", lvl: 4, parent: "equi", name: "Дұрыс алтыбұрыш", kind: "hexa", cardStep: 4,
+    f: eq(S, fr("3" + sq("3") + sup(a_, 2), "2")), f2: eq(R_, a_),
+    why: "Центрден төбелерге жүргізсек, 6 тең қабырғалы үшбұрыш шығады: " + eq(S, "6" + DOT + fr(sup(a_, 2) + sq("3"), "4")) + ".",
+    steps: [
+      {t: "Дұрыс алтыбұрыштың барлық қабырғасы — " + a_ + ".", m: ""},
+      {t: "Центрді төбелермен қосамыз — 6 бірдей үшбұрыш шығады. Әрқайсысының центрдегі бұрышы:", m: "360° : 6 = 60°", th: "turn"},
+      {t: "Үшбұрыштың екі қабырғасы — радиустар, олар тең. Табанындағы бұрыштары да тең: (180° − 60°) : 2 = 60°. Демек, үшбұрыш тең қабырғалы.", m: eq(R_, a_), th: "iso"},
+      {t: "Алтыбұрыштың ауданы — 6 тең қабырғалы үшбұрыштың ауданы.", m: eq(S, "6" + DOT + fr(sup(a_, 2) + sq("3"), "4"), fr("3" + sq("3") + sup(a_, 2), "2")), th: "equi"}
+    ],
+    ex: {q: a_ + " = 4. Ауданы қанша?", a: eq(S, fr("3" + sq("3") + "·16", "2"), "24" + sq("3"))},
+    wrongs: [fr(sup(a_, 2) + sq("3"), "4"), "3" + sq("3") + sup(a_, 2), "6" + sup(a_, 2)],
+    gen(){
+      const r = Math.random();
+      if(r < .2){
+        const a = pick([2, 4, 6, 8]), k = 3 * a * a / 2;
+        return {labels: {a: "?"}, step: 4, data: `дұрыс алтыбұрыштың ауданы ${fmtAns(ans(k, "√3"))}`, q: "Алтыбұрыштың қабырғасын табыңыз.",
+          ans: ans(a), wrong: [ans(2 * a), ans(a * a), ans(a + 2)], work: eq(fr("3" + sq("3") + sup(a_, 2), "2"), fmtAns(ans(k, "√3"))) + " ⇒ " + eq(sup(a_, 2), a * a) + ", " + eq(a_, a)};
+      }
+      const a = 2 * rnd(1, 5), k = 3 * a * a / 2, kind = r < .45 ? "R" : r < .65 ? "d" : "a";
+      const data = kind === "R" ? `дұрыс алтыбұрышқа сырттай сызылған шеңбердің радиусы ${R_} = ${a}` : kind === "d" ? `дұрыс алтыбұрыштың үлкен диагоналі ${d_} = ${2 * a}` : `дұрыс алтыбұрыштың қабырғасы ${a_} = ${a}`;
+      const labels = kind === "R" ? {a: "", R: a} : kind === "d" ? {a: "", d: 2 * a} : {a};
+      const wrong = [ans(a * a / 4, "√3"), ans(3 * a * a, "√3"), ans(k)]; if(kind === "d") wrong.unshift(ans(6 * a * a, "√3"));
+      return {labels, step: 1, data, ans: ans(k, "√3"), wrong, work: (kind === "a" ? "" : eq(a_, a) + "; ") + eq(S, fr("3" + sq("3") + "·" + sup(a, 2), "2"), fmtAns(ans(k, "√3")))};
+    }
+  },
+  {
+    id: "quadd", lvl: 4, parent: "sine", name: "Диагональдар және бұрыш", sub: "төртбұрыш", kind: "quadd", cardStep: 1,
+    f: eq(S, HALF + DOT + d1_ + DOT + d2_ + DOT + SIN(ph_)),
+    why: "Диагональдар төртбұрышты 4 үшбұрышқа бөледі. Әрқайсысының ауданы ½·(екі кесінді)·" + SIN(ph_) + ", себебі " + eq(fn("sin") + "(180° − " + ph_ + ")", SIN(ph_)) + ".",
+    steps: [
+      {t: "Дөңес төртбұрыштың диагональдары — " + d1_ + " және " + d2_ + ", олардың арасындағы бұрыш — " + ph_ + ".", m: ""},
+      {t: "Диагональдар төртбұрышты 4 үшбұрышқа бөледі. Қиылысу нүктесі диагональдарды бөліктерге бөледі.", m: eq(d1_, x_ + " + " + y_) + ", " + eq(d2_, z_ + " + " + t_)},
+      {t: "Бір үшбұрыштың ауданы — екі қабырғасы мен арасындағы бұрыштың синусы арқылы.", m: eq(sb("S", 1), HALF + DOT + y_ + DOT + t_ + DOT + SIN(ph_)), th: "sarea"},
+      {t: "Көрші үшбұрыштың бұрышы — 180° − " + ph_ + ", бірақ синустары тең. Сондықтан төрт ауданның бәрінде " + SIN(ph_) + " бар.", m: eq(S, HALF + SIN(ph_) + DOT + "(" + x_ + z_ + " + " + y_ + z_ + " + " + y_ + t_ + " + " + x_ + t_ + ")"), th: "ssupp"},
+      {t: "Жақшадағыны топтаймыз: бірінші жақша — " + d1_ + ", екіншісі — " + d2_ + ".", m: eq(S, HALF + SIN(ph_) + DOT + "(" + x_ + " + " + y_ + ")(" + z_ + " + " + t_ + ")", HALF + DOT + d1_ + DOT + d2_ + DOT + SIN(ph_)), th: "alg"}
+    ],
+    ex: {q: d1_ + " = 8, " + d2_ + " = 6, " + ph_ + " = 30°. Ауданы қанша?", a: eq(S, HALF + "·8·6·" + HALF, "12")},
+    wrongs: [d1_ + DOT + d2_ + DOT + SIN(ph_), HALF + DOT + d1_ + DOT + d2_ + DOT + fn("cos") + ph_, HALF + DOT + d1_ + DOT + d2_],
+    gen(){
+      const ph = pick([30, 45, 60, 90, 120, 135, 150]), [sn, u] = SINT[ph > 90 ? 180 - ph : ph];
+      let d1 = 2 * rnd(2, 8), d2 = 2 * rnd(2, 8); if(d2 === d1) d2 += 2;
+      const k = ph === 90 ? d1 * d2 / 2 : d1 * d2 / 4, nm = pick(["Төртбұрыштың", "Трапецияның", "Параллелограммның"]), sP = ph + "°";
+      return {labels: {d1, d2, ph: sP, obt: ph > 90}, step: 1, data: `${nm} диагональдары ${d1_} = ${d1} және ${d2_} = ${d2}, арасындағы бұрыш ${ph_} = ${sP}`,
+        ans: ans(k, u), wrong: [ans(2 * k, u), ans(d1 * d2 / 2), ans(k, u === "√3" ? "" : "√3")],
+        work: eq(S, HALF + `·${d1}·${d2}·` + SIN(sP), HALF + `·${d1}·${d2}·` + sn, fmtAns(ans(k, u)))};
+    }
+  },
+  {
+    id: "sabc", lvl: 4, parent: "sine", name: "Сырттай сызылған шеңбер", sub: "үшбұрыш", kind: "sabc", cardStep: 1,
+    f: eq(S, fr(a_ + b_ + c_, "4" + R_)), f2: eq(R_, fr(a_ + b_ + c_, "4" + S)),
+    why: eq(S, HALF + a_ + b_ + DOT + SIN(ga_)) + ", ал диаметр арқылы " + eq(c_, "2" + R_ + DOT + SIN(ga_)) + ".",
+    steps: [
+      {t: "Үшбұрыштың қабырғалары — " + a_ + ", " + b_ + ", " + c_ + ". Оған сырттай сызылған шеңбердің радиусы — " + R_ + ".", m: ""},
+      {t: "Ауданды екі қабырға мен арасындағы бұрыш арқылы жазамыз.", m: eq(S, HALF + DOT + a_ + DOT + b_ + DOT + SIN(ga_)), th: "sarea"},
+      {t: "Бір төбеден диаметр жүргіземіз, оның ұзындығы — 2" + R_ + ". Диаметрдің ұшындағы бұрыш та " + ga_ + "-ға тең: екеуі де " + c_ + " қабырғасы тартатын бір доғаға тірелген.", m: "", th: "arc"},
+      {t: "Диаметрге тірелген бұрыш — тік. Индиго тікбұрышты үшбұрыштан " + c_ + " қабырғасын табамыз.", m: eq(c_, "2" + R_ + DOT + SIN(ga_)) + " ⇒ " + eq(SIN(ga_), fr(c_, "2" + R_)), th: "diam"},
+      {t: SIN(ga_) + "-ны аудан формуласына қоямыз.", m: eq(S, HALF + DOT + a_ + b_ + DOT + fr(c_, "2" + R_), fr(a_ + b_ + c_, "4" + R_)), th: "sub"}
+    ],
+    ex: {q: "Қабырғалары 6, 8, 10, ал " + R_ + " = 5. Ауданы қанша?", a: eq(S, fr("6·8·10", "4·5"), "24")},
+    wrongs: [fr(a_ + b_ + c_, "2" + R_), fr(a_ + b_ + c_, R_), fr(a_ + b_ + c_, "4" + sup(R_, 2))],
+    gen(){
+      if(Math.random() < .2){
+        /* тең қабырғалы: a = k√3 ⇒ R = a / √3 = k */
+        const k = rnd(2, 6), s = k + "√3";
+        return {labels: {a: "", b: "", c: s, R: "?"}, step: 1, data: `тең қабырғалы үшбұрыштың қабырғасы ${a_} = ${k}${sq("3")}`, q: "Сырттай сызылған шеңбердің радиусын табыңыз.",
+          ans: ans(k), wrong: [ans(2 * k), ans(k, "√3"), ans(3 * k)], work: eq(R_, fr(a_ + b_ + c_, "4" + S), fr(a_, sq("3")), fr(k + sq("3"), sq("3")), k)};
+      }
+      const [a, b, c, Sv, R] = pick(SABC), findR = Math.random() < .5, abc = `${a}·${b}·${c}`;
+      if(findR) return {labels: {a, b, c, R: "?"}, step: 1, data: `қабырғалары ${a}, ${b}, ${c}, ауданы ${S} = ${Sv}`, q: "Сырттай сызылған шеңбердің радиусын табыңыз.",
+        ans: ans(R), wrong: [ans(2 * R), ans(4 * R), ans(c)], work: eq(R_, fr(abc, "4·" + Sv), R)};
+      return {labels: {a, b, c, R}, step: 1, data: `қабырғалары ${a}, ${b}, ${c}, ${R_} = ${R}`,
+        ans: ans(Sv), wrong: [ans(2 * Sv), ans(4 * Sv), ans(a * b / 2 === Sv ? a * c / 2 : a * b / 2)], work: eq(S, fr(abc, "4·" + R), Sv)};
+    }
   }
 ];
 
@@ -344,6 +551,6 @@ TOPICS.push({id: "area", name: "Аудан", icon: ICON, eyebrow: "Планим�
    lead: n => `${n} формула бір түбірден — тіктөртбұрыштан шығады. Жаттамаймыз — шығарып аламыз, сосын аралықпен еске түсіреміз.`,
    ask: "Ауданының формуласы қандай?", qPick: "Суреттегі берілгендермен ауданды қай формула табады?", qFind: "Ауданын табыңыз.",
    root: "rect", rootBtn: "Тіктөртбұрыштан бастау",
-   ABL: {rect: "Тіктөртбұрыштан", par: "Параллелограммнан", circle: "Дөңгелектен", tri: "Үшбұрыштан"},
-   LVL: ["Түбір", "Тіктөртбұрыштан шығады", "Параллелограмм мен дөңгелектен", "Үшбұрыштан шығады"]});
+   ABL: {rect: "Тіктөртбұрыштан", par: "Параллелограммнан", circle: "Дөңгелектен", tri: "Үшбұрыштан", sector: "Сектордан", equi: "Теңқабырғалы үшбұрыштан", sine: "Екі қабырға мен бұрыштан"},
+   LVL: ["Түбір", "Тіктөртбұрыштан шығады", "Параллелограмм мен дөңгелектен", "Үшбұрыш пен сектордан", "Үшбұрыштың формулаларынан"]});
 }
